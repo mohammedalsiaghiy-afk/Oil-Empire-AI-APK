@@ -10,9 +10,11 @@
   const SURFACE_Y = 180; // ~28.1% height
 
   const COSTS = {
-    scan: 180,
+    scan: 140,
+    dowser: 140,
+    mole: 220,
     rig: 450,
-    pipePerMeter: 12,
+    pipePerMeter: 10,
     silo: 350,
     refinery: 1200,
     repair: 150
@@ -20,20 +22,20 @@
 
   const BIOMES = {
     desert: {
-      skyTop: '#1e3a5f',
-      skyMid: '#d97742',
-      skyBot: '#f5b971',
+      skyTop: '#2b4560',
+      skyMid: '#d97b3e',
+      skyBot: '#f5bd75',
       sunColor: '#fde68a',
-      hillBack: '#c27d38',
-      hillFront: '#d99b43',
+      hillBack: '#b87234',
+      hillFront: '#d49542',
       road: '#785a3c',
       roadLine: '#e7cba9',
       strata: ['#c88a4b', '#9e6234', '#6b4226', '#332524']
     },
     coast: {
-      skyTop: '#0f2942',
-      skyMid: '#1e6b7b',
-      skyBot: '#7dd3c8',
+      skyTop: '#163854',
+      skyMid: '#247482',
+      skyBot: '#86d6c9',
       sunColor: '#fef3c7',
       hillBack: '#1d7874',
       hillFront: '#2d9d92',
@@ -42,9 +44,9 @@
       strata: ['#94a88b', '#5e766b', '#394f56', '#1e293b']
     },
     canyon: {
-      skyTop: '#2b1320',
-      skyMid: '#8a2f2b',
-      skyBot: '#e07a48',
+      skyTop: '#361724',
+      skyMid: '#94352f',
+      skyBot: '#e3814c',
       sunColor: '#fdba74',
       hillBack: '#7c2d12',
       hillFront: '#b4533c',
@@ -53,9 +55,9 @@
       strata: ['#a44e38', '#783529', '#4a2525', '#23171b']
     },
     dome: {
-      skyTop: '#171133',
-      skyMid: '#432d73',
-      skyBot: '#9474d6',
+      skyTop: '#1e163b',
+      skyMid: '#4c3480',
+      skyBot: '#9b7cdb',
       sunColor: '#e9d5ff',
       hillBack: '#4c3575',
       hillFront: '#6e52a3',
@@ -67,12 +69,16 @@
 
   let canvas = null;
   let ctx = null;
+  let bgCacheCanvas = null;
+  let bgCacheDirty = true;
   let cssW = 800;
   let cssH = 520;
   let dpr = 1;
   let resizeObserver = null;
   let rafId = null;
   let lastFrameTime = 0;
+  let lastRenderTime = 0;
+  const FRAME_MIN_MS = 33; // ~30 FPS cap to keep mobile cool
 
   let gameState = null;
   let currentParcel = null;
@@ -149,9 +155,10 @@
     const parent = canvas.parentElement;
     cssW = Math.max(280, rect.width || (parent ? parent.clientWidth : window.innerWidth));
     cssH = Math.max(220, rect.height || (parent ? parent.clientHeight : window.innerHeight * 0.65));
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
+    bgCacheDirty = true;
   }
 
   function createOrganicBlobOffsets(pointsCount, variance) {
@@ -320,6 +327,10 @@
       leaks: [],      // { id, x, y, nodeId, severity, timer }
       tankers: [],    // { id, x, targetX, market, dir, state, barrelsCrude, barrelsRefined, revenue, speed }
       sonarWaves: [], // { x, y, radius, maxRadius, alpha }
+      dowsers: [],    // { x, targetX, dir, state, timer }
+      surveyFlags: [],// { x, y, timer }
+      moles: [],      // { x, y, vx, vy, life }
+      tunnels: [],    // { x1, y1, x2, y2 }
       scoutMarkers: [],
       particles: [],
       floatingTexts: [],
@@ -428,6 +439,63 @@
       audioCall('playOilFound');
     }
     return revealedCount;
+  }
+
+  function sendDowser(targetX) {
+    if (!field || !gameState) return false;
+    if (!spendCash(COSTS.dowser)) {
+      toast('Not enough cash ($' + COSTS.dowser + ')');
+      return false;
+    }
+    const tx = clamp(targetX, 75, LOGICAL_W - 75);
+    const startX = tx < LOGICAL_W * 0.5 ? 55 : LOGICAL_W - 55;
+    field.dowsers.push({
+      x: startX,
+      targetX: tx,
+      dir: tx >= startX ? 1 : -1,
+      state: 'walking',
+      timer: 0,
+      stepPhase: 0
+    });
+    audioCall('playClick');
+    audioCall('vibrate', 20);
+    return true;
+  }
+
+  function sendMole(x, y) {
+    if (!field || !gameState) return false;
+    if (!spendCash(COSTS.mole)) {
+      toast('Not enough cash ($' + COSTS.mole + ')');
+      return false;
+    }
+    const startX = clamp(x, 60, LOGICAL_W - 60);
+    const startY = clamp(y, SURFACE_Y + 25, LOGICAL_H - 35);
+    // Aim toward nearest hidden reservoir/gem or random direction
+    let vx = (Math.random() < 0.5 ? 1 : -1) * 58;
+    let vy = (Math.random() - 0.3) * 35;
+    const hidden = [].concat(
+      field.reservoirs.filter(r => !r.revealed && r.amount > 0),
+      field.gems.filter(g => !g.revealed && !g.collected)
+    );
+    if (hidden.length > 0) {
+      hidden.sort((a, b) => Math.hypot(a.x - startX, a.y - startY) - Math.hypot(b.x - startX, b.y - startY));
+      const nearest = hidden[0];
+      const dist = Math.max(1, Math.hypot(nearest.x - startX, nearest.y - startY));
+      vx = ((nearest.x - startX) / dist) * 68;
+      vy = ((nearest.y - startY) / dist) * 68;
+    }
+    field.moles.push({
+      x: startX,
+      y: startY,
+      lastX: startX,
+      lastY: startY,
+      vx: vx,
+      vy: vy,
+      life: 3.6
+    });
+    audioCall('playDrill');
+    audioCall('vibrate', 25);
+    return true;
   }
 
   function hasSurfaceBuildingNear(x, minGap) {
@@ -705,11 +773,16 @@
       canvas.setPointerCapture(e.pointerId);
     } catch (_) {}
 
-    if (field.tool === 'scan') {
-      if (pos.y > SURFACE_Y + 4) {
-        performSeismicScan(pos.x, pos.y);
+    if (field.tool === 'scan' || field.tool === 'dowser') {
+      sendDowser(pos.x);
+      return;
+    }
+
+    if (field.tool === 'mole') {
+      if (pos.y > SURFACE_Y + 10) {
+        sendMole(pos.x, pos.y);
       } else {
-        toast(t('field_hint_scan'));
+        toast(t('field_hint_mole'));
       }
       return;
     }
@@ -754,7 +827,14 @@
       if (closest) {
         repairLeakById(closest.id);
       } else {
-        toast(t('field_hint_repair'));
+        const hitNode = findNearestNode(pos.x, pos.y, 32);
+        if (hitNode && !hitNode.isRoot) {
+          hitNode.valveClosed = !hitNode.valveClosed;
+          audioCall('playClick');
+          spawnFloatingText(hitNode.x, hitNode.y - 12, hitNode.valveClosed ? 'VALVE OFF' : 'VALVE ON', hitNode.valveClosed ? '#ef4444' : '#10b981');
+        } else {
+          toast(t('field_hint_repair'));
+        }
       }
       return;
     }
@@ -927,6 +1007,93 @@
       field.scoutMarkers[i].timer -= simDt;
       if (field.scoutMarkers[i].timer <= 0) {
         field.scoutMarkers.splice(i, 1);
+      }
+    }
+
+    // Update Turmoil Dowsers walking on surface
+    const seismicLv = (gameState.upgrades && gameState.upgrades.seismicDepth) ? gameState.upgrades.seismicDepth : 1;
+    const dowserRange = 140 + (seismicLv - 1) * 35;
+    for (let i = field.dowsers.length - 1; i >= 0; i--) {
+      const dw = field.dowsers[i];
+      dw.stepPhase += simDt * 9;
+      if (dw.state === 'walking') {
+        const dx = dw.targetX - dw.x;
+        if (Math.abs(dx) <= 6) {
+          dw.x = dw.targetX;
+          dw.state = 'dowsing';
+          dw.timer = 0.9;
+        } else {
+          dw.x += Math.sign(dx) * 95 * simDt;
+        }
+      } else {
+        dw.timer -= simDt;
+        if (dw.timer <= 0) {
+          // Reveal nearest unrevealed reservoir within horizontal range
+          let bestRes = null;
+          let bestDist = Infinity;
+          field.reservoirs.forEach(r => {
+            if (!r.revealed && r.amount > 0) {
+              const d = Math.abs(r.x - dw.x);
+              if (d <= dowserRange && d < bestDist) {
+                bestDist = d;
+                bestRes = r;
+              }
+            }
+          });
+          if (bestRes) {
+            bestRes.revealed = true;
+            field.surveyFlags.push({ x: bestRes.x, y: SURFACE_Y, timer: 24 });
+            audioCall('playOilFound');
+            spawnFloatingText(bestRes.x, SURFACE_Y - 26, 'OIL!', '#fbbf24');
+          } else {
+            spawnFloatingText(dw.x, SURFACE_Y - 22, '?', '#cbd5e1');
+          }
+          field.dowsers.splice(i, 1);
+        }
+      }
+    }
+
+    for (let i = field.surveyFlags.length - 1; i >= 0; i--) {
+      field.surveyFlags[i].timer -= simDt;
+      if (field.surveyFlags[i].timer <= 0) field.surveyFlags.splice(i, 1);
+    }
+
+    // Update Turmoil Moles burrowing underground
+    for (let i = field.moles.length - 1; i >= 0; i--) {
+      const m = field.moles[i];
+      m.life -= simDt;
+      m.x = clamp(m.x + m.vx * simDt, 35, LOGICAL_W - 35);
+      m.y = clamp(m.y + m.vy * simDt, SURFACE_Y + 18, LOGICAL_H - 22);
+      if (Math.hypot(m.x - m.lastX, m.y - m.lastY) >= 14) {
+        field.tunnels.push({ x1: m.lastX, y1: m.lastY, x2: m.x, y2: m.y });
+        if (field.tunnels.length > 160) field.tunnels.shift();
+        m.lastX = m.x;
+        m.lastY = m.y;
+      }
+      // Reveal nearby pockets along tunnel
+      const revealR = 54 + (seismicLv - 1) * 10;
+      let foundNow = false;
+      field.reservoirs.forEach(r => {
+        if (!r.revealed && Math.hypot(r.x - m.x, r.y - m.y) <= revealR + r.radius * 0.4) {
+          r.revealed = true;
+          foundNow = true;
+        }
+      });
+      field.gasPockets.forEach(g => {
+        if (!g.revealed && Math.hypot(g.x - m.x, g.y - m.y) <= revealR + g.radius * 0.4) {
+          g.revealed = true;
+          foundNow = true;
+        }
+      });
+      field.gems.forEach(gm => {
+        if (!gm.revealed && !gm.collected && Math.hypot(gm.x - m.x, gm.y - m.y) <= revealR) {
+          gm.revealed = true;
+          foundNow = true;
+        }
+      });
+      if (foundNow) audioCall('playOilFound');
+      if (m.life <= 0) {
+        field.moles.splice(i, 1);
       }
     }
 
@@ -1477,116 +1644,164 @@
 
   function drawTanker(trk, unit) {
     const px = toCanvasX(trk.x);
-    const py = toCanvasY(SURFACE_Y - 5);
+    const py = toCanvasY(SURFACE_Y - 4);
     const s = unit;
     const dir = (trk.phase === 'outbound' ? (trk.targetX >= trk.x ? 1 : -1) : (trk.homeX >= trk.x ? 1 : -1));
+    const isRefined = trk.barrelsRefined > trk.barrelsCrude;
 
     ctx.save();
     ctx.translate(px, py);
     ctx.scale(dir, 1);
 
-    // Tank cylinder
-    const isRefined = trk.barrelsRefined > trk.barrelsCrude;
-    ctx.fillStyle = trk.phase === 'outbound' ? (isRefined ? '#38bdf8' : '#f59e0b') : '#64748b';
-    ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(-18 * s, -16 * s, 24 * s, 11 * s, 4 * s) : ctx.fillRect(-18 * s, -16 * s, 24 * s, 11 * s);
-    ctx.fill();
+    // Wooden wagon bed
+    ctx.fillStyle = '#5c3a21';
+    ctx.fillRect(-18 * s, -9 * s, 22 * s, 4 * s);
 
-    // Cab
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(6 * s, -14 * s, 10 * s, 9 * s);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(10 * s, -12 * s, 5 * s, 4 * s);
-
-    // Wheels
-    ctx.fillStyle = '#09090b';
+    // Oil barrel tank on wagon
+    ctx.fillStyle = trk.phase === 'outbound' ? (isRefined ? '#3a8f9e' : '#261a12') : '#8b6a4b';
     ctx.beginPath();
-    ctx.arc(-11 * s, -4 * s, 3.5 * s, 0, Math.PI * 2);
-    ctx.arc(1 * s, -4 * s, 3.5 * s, 0, Math.PI * 2);
-    ctx.arc(11 * s, -4 * s, 3.5 * s, 0, Math.PI * 2);
+    ctx.roundRect ? ctx.roundRect(-16 * s, -17 * s, 18 * s, 9 * s, 3 * s) : ctx.fillRect(-16 * s, -17 * s, 18 * s, 9 * s);
     ctx.fill();
+    ctx.strokeStyle = '#d9922b';
+    ctx.lineWidth = 1.2 * s;
+    ctx.strokeRect(-12 * s, -17 * s, 3 * s, 9 * s);
+    ctx.strokeRect(-5 * s, -17 * s, 3 * s, 9 * s);
+
+    // Harness & Horse silhouette
+    ctx.strokeStyle = '#3b2414';
+    ctx.lineWidth = 1.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(4 * s, -8 * s);
+    ctx.lineTo(12 * s, -9 * s);
+    ctx.stroke();
+
+    // Horse body + neck + head
+    ctx.fillStyle = '#6f4226';
+    ctx.fillRect(10 * s, -12 * s, 10 * s, 5 * s);
+    ctx.fillRect(17 * s, -17 * s, 3.5 * s, 6 * s);
+    ctx.fillRect(18 * s, -18 * s, 5 * s, 3 * s);
+    // Horse legs
+    const trot = Math.sin(performance.now() * 0.02 + trk.x) * 1.8 * s;
+    ctx.fillRect(11 * s + trot * 0.4, -7 * s, 2 * s, 6 * s);
+    ctx.fillRect(17 * s - trot * 0.4, -7 * s, 2 * s, 6 * s);
+
+    // Spoked wooden wheels
+    ctx.strokeStyle = '#3b2414';
+    ctx.fillStyle = '#8b5a2b';
+    ctx.lineWidth = 1.6 * s;
+    [-13 * s, 0].forEach(wx => {
+      ctx.beginPath();
+      ctx.arc(wx, -3.5 * s, 3.8 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
 
     ctx.restore();
+  }
+
+  function rebuildBackgroundCache() {
+    if (!field || cssW <= 0 || cssH <= 0) return;
+    if (!bgCacheCanvas) {
+      bgCacheCanvas = document.createElement('canvas');
+    }
+    bgCacheCanvas.width = Math.round(cssW * dpr);
+    bgCacheCanvas.height = Math.round(cssH * dpr);
+    const bctx = bgCacheCanvas.getContext('2d');
+    if (!bctx) return;
+
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const palette = BIOMES[field.biome] || BIOMES.desert;
+    const unit = getUnitScale();
+    const surfY = toCanvasY(SURFACE_Y);
+
+    // 1. Sky Gradient
+    const skyGrad = bctx.createLinearGradient(0, 0, 0, surfY);
+    skyGrad.addColorStop(0, palette.skyTop);
+    skyGrad.addColorStop(0.6, palette.skyMid);
+    skyGrad.addColorStop(1, palette.skyBot);
+    bctx.fillStyle = skyGrad;
+    bctx.fillRect(0, 0, cssW, surfY);
+
+    // Sun / Glow
+    const sunX = cssW * 0.78;
+    const sunY = surfY * 0.34;
+    const sunGlow = bctx.createRadialGradient(sunX, sunY, 4 * unit, sunX, sunY, 55 * unit);
+    sunGlow.addColorStop(0, palette.sunColor);
+    sunGlow.addColorStop(1, 'rgba(255,255,255,0)');
+    bctx.fillStyle = sunGlow;
+    bctx.beginPath();
+    bctx.arc(sunX, sunY, 55 * unit, 0, Math.PI * 2);
+    bctx.fill();
+
+    // Distant biome hills
+    bctx.fillStyle = palette.hillBack;
+    bctx.beginPath();
+    bctx.moveTo(0, surfY);
+    for (let x = 0; x <= cssW; x += 24) {
+      const wave = Math.sin(x * 0.012 + 1) * 16 * unit + Math.cos(x * 0.025) * 8 * unit;
+      bctx.lineTo(x, surfY - 18 * unit + wave);
+    }
+    bctx.lineTo(cssW, surfY);
+    bctx.closePath();
+    bctx.fill();
+
+    bctx.fillStyle = palette.hillFront;
+    bctx.beginPath();
+    bctx.moveTo(0, surfY);
+    for (let x = 0; x <= cssW; x += 20) {
+      const wave = Math.sin(x * 0.018 + 3) * 10 * unit;
+      bctx.lineTo(x, surfY - 8 * unit + wave);
+    }
+    bctx.lineTo(cssW, surfY);
+    bctx.closePath();
+    bctx.fill();
+
+    // 2. Underground Strata Layers
+    const ugH = cssH - surfY;
+    const layerH = ugH / 4;
+    for (let i = 0; i < 4; i++) {
+      bctx.fillStyle = palette.strata[i];
+      bctx.fillRect(0, surfY + i * layerH, cssW, layerH + 2);
+
+      if (i > 0) {
+        bctx.strokeStyle = 'rgba(0,0,0,0.22)';
+        bctx.lineWidth = 2;
+        bctx.beginPath();
+        for (let x = 0; x <= cssW; x += 30) {
+          const yOff = Math.sin(x * 0.02 + i * 2) * 4;
+          if (x === 0) bctx.moveTo(x, surfY + i * layerH + yOff);
+          else bctx.lineTo(x, surfY + i * layerH + yOff);
+        }
+        bctx.stroke();
+      }
+    }
+
+    bgCacheDirty = false;
   }
 
   function render() {
     if (!ctx || !field) return;
 
+    if (bgCacheDirty || !bgCacheCanvas) {
+      rebuildBackgroundCache();
+    }
+
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
+
+    if (bgCacheCanvas) {
+      ctx.drawImage(bgCacheCanvas, 0, 0, cssW, cssH);
+    }
 
     const palette = BIOMES[field.biome] || BIOMES.desert;
     const unit = getUnitScale();
     const surfY = toCanvasY(SURFACE_Y);
     const now = performance.now();
 
-    // 1. Sky Gradient
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, surfY);
-    skyGrad.addColorStop(0, palette.skyTop);
-    skyGrad.addColorStop(0.6, palette.skyMid);
-    skyGrad.addColorStop(1, palette.skyBot);
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, cssW, surfY);
-
-    // Sun / Glow
-    const sunX = cssW * 0.78;
-    const sunY = surfY * 0.34;
-    const sunGlow = ctx.createRadialGradient(sunX, sunY, 4 * unit, sunX, sunY, 55 * unit);
-    sunGlow.addColorStop(0, palette.sunColor);
-    sunGlow.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = sunGlow;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 55 * unit, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Clouds
+    // Clouds (dynamic)
     field.clouds.forEach(c => {
       drawCloud(toCanvasX(c.x), toCanvasY(c.y), c.scale * unit);
     });
-
-    // Distant biome hills
-    ctx.fillStyle = palette.hillBack;
-    ctx.beginPath();
-    ctx.moveTo(0, surfY);
-    for (let x = 0; x <= cssW; x += 24) {
-      const wave = Math.sin(x * 0.012 + 1) * 16 * unit + Math.cos(x * 0.025) * 8 * unit;
-      ctx.lineTo(x, surfY - 18 * unit + wave);
-    }
-    ctx.lineTo(cssW, surfY);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = palette.hillFront;
-    ctx.beginPath();
-    ctx.moveTo(0, surfY);
-    for (let x = 0; x <= cssW; x += 20) {
-      const wave = Math.sin(x * 0.018 + 3) * 10 * unit;
-      ctx.lineTo(x, surfY - 8 * unit + wave);
-    }
-    ctx.lineTo(cssW, surfY);
-    ctx.closePath();
-    ctx.fill();
-
-    // 2. Underground Strata Layers
-    const ugH = cssH - surfY;
-    const layerH = ugH / 4;
-    for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = palette.strata[i];
-      ctx.fillRect(0, surfY + i * layerH, cssW, layerH + 2);
-
-      // Subtle wavy strata seam
-      if (i > 0) {
-        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (let x = 0; x <= cssW; x += 30) {
-          const yOff = Math.sin(x * 0.02 + i * 2) * 4;
-          if (x === 0) ctx.moveTo(x, surfY + i * layerH + yOff);
-          else ctx.lineTo(x, surfY + i * layerH + yOff);
-        }
-        ctx.stroke();
-      }
-    }
 
     // Geological speckles
     field.speckles.forEach(sp => {
@@ -1872,6 +2087,87 @@
       ctx.restore();
     });
 
+    // 8b. Turmoil Tunnels, Moles, Dowsers & Survey Flags
+    if (field.tunnels && field.tunnels.length) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(18, 11, 6, 0.72)';
+      ctx.lineWidth = 9 * unit;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      field.tunnels.forEach(tn => {
+        ctx.moveTo(toCanvasX(tn.x1), toCanvasY(tn.y1));
+        ctx.lineTo(toCanvasX(tn.x2), toCanvasY(tn.y2));
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (field.moles && field.moles.length) {
+      field.moles.forEach(m => {
+        const mx = toCanvasX(m.x);
+        const my = toCanvasY(m.y);
+        ctx.save();
+        ctx.fillStyle = '#4a3222';
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 8 * unit, 6 * unit, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f4be5e';
+        ctx.beginPath();
+        ctx.arc(mx + Math.sign(m.vx || 1) * 4 * unit, my - 1 * unit, 2 * unit, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    if (field.surveyFlags && field.surveyFlags.length) {
+      field.surveyFlags.forEach(fl => {
+        const fx = toCanvasX(fl.x);
+        const fy = toCanvasY(fl.y);
+        ctx.save();
+        ctx.strokeStyle = '#e7cba9';
+        ctx.lineWidth = 2 * unit;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(fx, fy - 24 * unit);
+        ctx.stroke();
+        ctx.fillStyle = '#d9922b';
+        ctx.beginPath();
+        ctx.moveTo(fx, fy - 24 * unit);
+        ctx.lineTo(fx + 12 * unit, fy - 19 * unit);
+        ctx.lineTo(fx, fy - 14 * unit);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    if (field.dowsers && field.dowsers.length) {
+      field.dowsers.forEach(dw => {
+        const dx = toCanvasX(dw.x);
+        const dy = toCanvasY(SURFACE_Y - 2);
+        const bob = Math.abs(Math.sin(dw.stepPhase)) * 2 * unit;
+        ctx.save();
+        // Body
+        ctx.fillStyle = '#3a271a';
+        ctx.fillRect(dx - 3 * unit, dy - 16 * unit - bob, 6 * unit, 11 * unit);
+        // Hat & Head
+        ctx.fillStyle = '#f4be5e';
+        ctx.beginPath();
+        ctx.arc(dx, dy - 19 * unit - bob, 3.5 * unit, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#2a1d14';
+        ctx.fillRect(dx - 6 * unit, dy - 22 * unit - bob, 12 * unit, 2 * unit);
+        // Dowsing rod
+        ctx.strokeStyle = '#d9922b';
+        ctx.lineWidth = 1.6 * unit;
+        ctx.beginPath();
+        ctx.moveTo(dx, dy - 13 * unit - bob);
+        ctx.lineTo(dx + dw.dir * 10 * unit, dw.state === 'dowsing' ? dy - 4 * unit : dy - 14 * unit - bob);
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
     // 9. Particles & Floating Texts
     field.particles.forEach(pt => {
       ctx.save();
@@ -1896,15 +2192,28 @@
 
   function loop(ts) {
     if (!field || field.ended) return;
+
+    if (document.hidden) {
+      lastFrameTime = ts;
+      rafId = requestAnimationFrame(loop);
+      return;
+    }
+
+    if (lastRenderTime && (ts - lastRenderTime) < FRAME_MIN_MS) {
+      rafId = requestAnimationFrame(loop);
+      return;
+    }
+    lastRenderTime = ts;
+
     if (!lastFrameTime) lastFrameTime = ts;
-    const dt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTime) / 1000));
+    const dt = Math.min(0.06, Math.max(0.001, (ts - lastFrameTime) / 1000));
     lastFrameTime = ts;
 
     stepSimulation(dt);
     render();
 
     hudSyncAccum += dt;
-    if (hudSyncAccum >= 0.12) {
+    if (hudSyncAccum >= 0.16) {
       hudSyncAccum = 0;
       if (callbacks && typeof callbacks.onUpdateHud === 'function') {
         callbacks.onUpdateHud(getFieldHudData());
@@ -1976,7 +2285,7 @@
 
   function setTool(tool) {
     if (!field) return;
-    const valid = ['scan', 'rig', 'pipe', 'silo', 'refinery', 'repair'];
+    const valid = ['scan', 'dowser', 'mole', 'rig', 'pipe', 'silo', 'refinery', 'repair'];
     if (valid.indexOf(tool) !== -1) {
       field.tool = tool;
       dragPipe = null;

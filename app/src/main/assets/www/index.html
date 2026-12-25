@@ -433,47 +433,51 @@
         <div id="field-agent-feed-list" class="field-feed-list"></div>
       </aside>
 
-      <!-- Bottom Glassmorphic Tool Dock -->
+      <!-- Bottom Wood & Brass Tool Dock -->
       <footer class="field-hud-bottom">
         <div class="tool-dock">
-          <button class="tool-btn" type="button" data-tool="scan">
-            <span class="tool-ico pulsing-badge">📡</span>
-            <span class="tool-lbl" data-i18n="tool_scan">مسح زلزالي</span>
+          <button class="tool-btn" type="button" data-tool="dowser">
+            <span class="tool-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v7l-5 9m5-9l5 9"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg></span>
+            <span class="tool-lbl" data-i18n="tool_dowser">كشّاف النفط</span>
+          </button>
+          <button class="tool-btn" type="button" data-tool="mole">
+            <span class="tool-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16c0-5 4-9 8-9s8 4 8 9H4z"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><path d="M12 14v2"/></svg></span>
+            <span class="tool-lbl" data-i18n="tool_mole">حفّار الخُلد</span>
           </button>
           <button class="tool-btn active" type="button" data-tool="rig">
-            <span class="tool-ico">🏗️</span>
-            <span class="tool-lbl" data-i18n="tool_rig">بناء حفار</span>
+            <span class="tool-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21L10 4h4l5 17M3 21h18M7.5 14h9M9 9h6"/></svg></span>
+            <span class="tool-lbl" data-i18n="tool_rig">برج الحفر</span>
           </button>
           <button class="tool-btn" type="button" data-tool="pipe">
-            <span class="tool-ico">🔧</span>
-            <span class="tool-lbl" data-i18n="tool_pipe">مد أنبوب</span>
+            <span class="tool-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h7v12h9"/><circle cx="11" cy="12" r="2.5" fill="currentColor"/></svg></span>
+            <span class="tool-lbl" data-i18n="tool_pipe">مدّ أنبوب</span>
           </button>
           <button class="tool-btn" type="button" data-tool="silo">
-            <span class="tool-ico">🛢️</span>
-            <span class="tool-lbl" data-i18n="tool_silo">بناء خزان</span>
+            <span class="tool-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="5" width="12" height="15" rx="2"/><path d="M6 10h12M6 15h12"/></svg></span>
+            <span class="tool-lbl" data-i18n="tool_silo">خزان خشبي</span>
           </button>
           <button class="tool-btn" type="button" data-tool="refinery">
-            <span class="tool-ico">🏭</span>
-            <span class="tool-lbl" data-i18n="tool_refinery">بناء مصفاة</span>
+            <span class="tool-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V10l5 3V10l5 3V7h4v14H3z"/><path d="M17 7V4m2 3V3"/></svg></span>
+            <span class="tool-lbl" data-i18n="tool_refinery">مصفاة</span>
           </button>
           <button class="tool-btn" type="button" data-tool="repair">
-            <span class="tool-ico">🛡️</span>
-            <span class="tool-lbl" data-i18n="tool_repair">صيانة وإغلاق تسرب</span>
+            <span class="tool-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+            <span class="tool-lbl" data-i18n="tool_repair">صمام / إصلاح</span>
           </button>
 
           <div class="dock-divider"></div>
 
           <button id="hud-refine-toggle" class="tool-btn toggle-btn" type="button">
-            <span class="tool-ico">⚗️</span>
+            <span class="tool-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v5l-5 9a2 2 0 001.7 3h10.6A2 2 0 0019 17l-5-9V3"/></svg></span>
             <span class="tool-lbl" data-i18n="tool_refine_toggle">تكرير تلقائي</span>
           </button>
           <button id="btn-field-sell-east" class="tool-btn sell-east" type="button">
-            <span class="tool-ico">🚛</span>
-            <span class="tool-lbl" data-i18n="tool_sell_east">بيع للشرق</span>
+            <span class="tool-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="13" height="8" rx="1"/><path d="M16 11h4l1 3v2h-5"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+            <span class="tool-lbl" data-i18n="tool_sell_east">عربة للشرق</span>
           </button>
           <button id="btn-field-sell-west" class="tool-btn sell-west" type="button">
-            <span class="tool-ico">🚚</span>
-            <span class="tool-lbl" data-i18n="tool_sell_west">بيع للغرب</span>
+            <span class="tool-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="8" rx="1"/><path d="M8 11H4l-1 3v2h5"/><circle cx="17" cy="18" r="2"/><circle cx="6" cy="18" r="2"/></svg></span>
+            <span class="tool-lbl" data-i18n="tool_sell_west">عربة للغرب</span>
           </button>
         </div>
       </footer>

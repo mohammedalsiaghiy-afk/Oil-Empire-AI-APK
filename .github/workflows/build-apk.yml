@@ -54,13 +54,13 @@ jobs:
           if-no-files-found: error
 
       - name: Prepare Release APK filename
-        run: cp app/build/outputs/apk/release/app-release.apk Oil-Empire-AI-v1.0.1.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Oil-Empire-AI-v2.0.0.apk
 
       - name: Publish GitHub Release with Direct APK Link
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: Oil Empire AI v1.0.1 (إمبراطورية النفط AI)
-          files: Oil-Empire-AI-v1.0.1.apk
+          tag_name: v2.0.0
+          name: Oil Empire AI v2.0.0 — Turmoil Edition
+          files: Oil-Empire-AI-v2.0.0.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -145,8 +145,15 @@
     const canvas = $('field-canvas');
 
     const engineCallbacks = {
+      onUpdateHud: (hudData) => {
+        if (hudData && (hudData.activeTool || hudData.tool)) activeTool = hudData.activeTool || hudData.tool;
+        if (hudData && hudData.speed !== undefined) fieldSpeed = hudData.speed;
+        if (hudData && hudData.paused !== undefined) fieldPaused = hudData.paused;
+        if (hudData && hudData.autoRefine !== undefined) fieldAutoRefine = hudData.autoRefine;
+        OilUI.updateFieldHud(hudData, state);
+      },
       onHudUpdate: (hudData) => {
-        if (hudData && hudData.activeTool) activeTool = hudData.activeTool;
+        if (hudData && (hudData.activeTool || hudData.tool)) activeTool = hudData.activeTool || hudData.tool;
         if (hudData && hudData.speed !== undefined) fieldSpeed = hudData.speed;
         if (hudData && hudData.paused !== undefined) fieldPaused = hudData.paused;
         if (hudData && hudData.autoRefine !== undefined) fieldAutoRefine = hudData.autoRefine;
@@ -155,23 +162,20 @@
       onToast: (msg, type) => OilUI.showToast(msg, type),
       onSound: (sfx) => handleEngineSound(sfx),
       onVibrate: (ms) => global.OilAudio && global.OilAudio.vibrate(ms),
+      onAgentLog: (entry) => {
+        OilUI.updateFieldHud(global.OilEngine ? global.OilEngine.getFieldHudData() : null, state);
+      },
       onAgentAction: (entry) => {
-        if (entry) {
-          state.agentLogs = state.agentLogs || [];
-          state.agentLogs.unshift(entry);
-          if (state.agentLogs.length > 40) state.agentLogs.length = 40;
-        }
+        OilUI.updateFieldHud(global.OilEngine ? global.OilEngine.getFieldHudData() : null, state);
       },
       onSeasonEnd: (summary) => handleSeasonComplete(summary)
     };
 
     if (global.OilEngine) {
       if (typeof global.OilEngine.startField === 'function') {
-        global.OilEngine.startField(canvas, state, targetParcel, engineCallbacks);
+        global.OilEngine.startField(state, targetParcel, engineCallbacks);
       } else if (typeof global.OilEngine.start === 'function') {
-        global.OilEngine.start(canvas, state, targetParcel, engineCallbacks);
-      } else if (typeof global.OilEngine.init === 'function') {
-        global.OilEngine.init(canvas, state, targetParcel, engineCallbacks);
+        global.OilEngine.start(state, targetParcel, engineCallbacks);
       }
     }
 

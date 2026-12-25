@@ -6,6 +6,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build Debug & Release APKs
@@ -49,3 +52,15 @@ jobs:
           name: oil-empire-ai-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      - name: Prepare Release APK filename
+        run: cp app/build/outputs/apk/release/app-release.apk Oil-Empire-AI-v1.0.1.apk
+
+      - name: Publish GitHub Release with Direct APK Link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.1
+          name: Oil Empire AI v1.0.1 (إمبراطورية النفط AI)
+          files: Oil-Empire-AI-v1.0.1.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

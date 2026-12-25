@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f17">
+  <title>Oil Empire AI | إمبراطورية النفط AI</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app-shell">
+
+    <!-- ==================== 1. MENU SCREEN ==================== -->
+    <section id="screen-menu" class="screen active" aria-label="Main Menu">
+      <div class="menu-bg-art" aria-hidden="true">
+        <div class="glow-orb glow-gold"></div>
+        <div class="glow-orb glow-cyan"></div>
+        <svg class="derrick-silhouette" viewBox="0 0 400 260" fill="none">
+          <path d="M0 245 Q110 225 220 240 T400 232 L400 260 L0 260 Z" fill="rgba(245,158,11,0.08)"/>
+          <path d="M185 242 L202 70 L214 70 L231 242 Z" stroke="rgba(251,191,36,0.22)" stroke-width="2" fill="rgba(20,27,41,0.5)"/>
+          <path d="M190 190 L226 190 M194 150 L222 150 M198 112 L218 112 M190 190 L222 150 M226 190 L194 150 M194 150 L218 112 M222 150 L198 112" stroke="rgba(251,191,36,0.18)" stroke-width="1.5"/>
+          <circle cx="208" cy="64" r="6" fill="rgba(251,191,36,0.35)"/>
+          <path d="M295 240 L306 125 L314 125 L325 240 Z" stroke="rgba(6,182,212,0.18)" stroke-width="1.5" fill="rgba(20,27,41,0.35)"/>
+        </svg>
+      </div>
+
+      <header class="menu-topbar">
+        <div class="brand-chip">
+          <span class="oil-drop-anim" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+              <path d="M12 2.5C12 2.5 6 9.6 6 14.2C6 17.6 8.7 20.5 12 20.5C15.3 20.5 18 17.6 18 14.2C18 9.6 12 2.5 12 2.5Z" fill="url(#goldDrop)"/>
+              <defs>
+                <linearGradient id="goldDrop" x1="6" y1="3" x2="18" y2="20" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fbbf24"/>
+                  <stop offset="1" stop-color="#b45309"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
+          <span class="brand-chip-text">OIL EMPIRE AI</span>
+        </div>
+        <div class="utility-pills">
+          <button id="btn-menu-sound" class="icon-pill" type="button" title="Sound">🔊</button>
+          <button id="btn-menu-haptics" class="icon-pill" type="button" title="Vibration">📳</button>
+          <button id="btn-menu-lang" class="btn btn-ghost btn-sm" type="button" data-i18n="btn_lang">English</button>
+        </div>
+      </header>
+
+      <div class="menu-grid">
+        <div class="menu-hero">
+          <div class="title-badge">
+            <span class="oil-drop-anim big" aria-hidden="true">
+              <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+                <path d="M16 3C16 3 7.5 13 7.5 19.3C7.5 24 11.3 28 16 28C20.7 28 24.5 24 24.5 19.3C24.5 13 16 3 16 3Z" fill="url(#heroDrop)"/>
+                <path d="M12.5 18.5C12.5 21 14 23 16 23.5" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
+                <defs>
+                  <linearGradient id="heroDrop" x1="8" y1="3" x2="24" y2="28" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fde68a"/>
+                    <stop offset="0.45" stop-color="#f59e0b"/>
+                    <stop offset="1" stop-color="#78350f"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </span>
+            <div>
+              <h1 class="hero-title" data-i18n="app_title">إمبراطورية النفط AI</h1>
+              <p class="hero-subtitle" data-i18n="app_subtitle">محاكي التنقيب والأسواق والوكلاء الأذكياء</p>
+            </div>
+          </div>
+
+          <p class="menu-tagline" data-i18n="menu_tagline">نقّب بذكاء، قد وكلاءك، وتفوّق على عمالقة الطاقة</p>
+
+          <div class="menu-actions">
+            <button id="btn-continue" class="btn btn-gold shimmer-cta hidden" type="button">
+              <span class="btn-icon">▶</span>
+              <span data-i18n="btn_continue">متابعة الإمبراطورية</span>
+              <span id="menu-save-preview" class="save-badge"></span>
+            </button>
+            <button id="btn-new-game" class="btn btn-primary shimmer-cta" type="button">
+              <span class="btn-icon">🛢️</span>
+              <span data-i18n="btn_new_game">حملة جديدة</span>
+            </button>
+            <button id="btn-how-to-play" class="btn btn-outline" type="button">
+              <span class="btn-icon">📘</span>
+              <span data-i18n="btn_how_to_play">دليل اللعب السريع</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-features">
+          <div class="feature-card">
+            <span class="feature-ico ico-gold">⛏️</span>
+            <span data-i18n="menu_feature_1">حفر تفاعلي تحت الأرض</span>
+          </div>
+          <div class="feature-card">
+            <span class="feature-ico ico-cyan">🤖</span>
+            <span data-i18n="menu_feature_2">3 وكلاء ذكاء اصطناعي لخدمتك</span>
+          </div>
+          <div class="feature-card">
+            <span class="feature-ico ico-red">⚖️</span>
+            <span data-i18n="menu_feature_3">منافسة حية مع 3 شركات منافسة</span>
+          </div>
+          <div class="feature-card">
+            <span class="feature-ico ico-eco">🌿</span>
+            <span data-i18n="menu_feature_4">بورصة نفط ومصفاة وتوازن القيم</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. HUB SCREEN ==================== -->
+    <section id="screen-hub" class="screen" aria-label="Operations Hub">
+      <header class="hub-topbar">
+        <div class="hub-brand">
+          <button id="btn-hub-menu" class="icon-pill" type="button" title="Menu">🏠</button>
+          <div class="hub-title-wrap">
+            <span id="hub-company-name" class="hub-company">شركة النجم للنفط</span>
+            <span class="hub-sub" data-i18n="hub_title">مقر العمليات والمدينة</span>
+          </div>
+          <span id="hub-season-badge" class="badge badge-gold">S1</span>
+        </div>
+
+        <div class="hub-stats">
+          <div class="stat-pill stat-cash">
+            <span class="stat-ico">💵</span>
+            <span id="hub-cash">$10,000</span>
+          </div>
+          <div class="stat-pill stat-eco">
+            <span class="stat-ico">🌿</span>
+            <span id="hub-eco">78</span>
+          </div>
+          <div class="stat-pill stat-rep">
+            <span class="stat-ico">⭐</span>
+            <span id="hub-rep">72</span>
+          </div>
+        </div>
+
+        <div class="hub-utils">
+          <button id="btn-hub-tutorial" class="icon-pill" type="button" title="Guide">❓</button>
+          <button id="btn-hub-sound" class="icon-pill" type="button" title="Sound">🔊</button>
+          <button id="btn-hub-lang" class="btn btn-ghost btn-xs" type="button" data-i18n="btn_lang">English</button>
+        </div>
+      </header>
+
+      <div class="hub-body">
+        <nav class="hub-sidebar" aria-label="Hub Navigation">
+          <button class="hub-tab-btn active" type="button" data-hub-tab="auction">
+            <span class="tab-ico">🔨</span>
+            <span data-i18n="tab_auction">مزاد الأراضي</span>
+          </button>
+          <button class="hub-tab-btn" type="button" data-hub-tab="upgrades">
+            <span class="tab-ico">⚙️</span>
+            <span data-i18n="tab_upgrades">تطوير المعدات</span>
+          </button>
+          <button class="hub-tab-btn" type="button" data-hub-tab="agents">
+            <span class="tab-ico">🤖</span>
+            <span data-i18n="tab_agents">مركز الوكلاء AI</span>
+          </button>
+          <button class="hub-tab-btn" type="button" data-hub-tab="market">
+            <span class="tab-ico">📈</span>
+            <span data-i18n="tab_market">البورصة والعقود</span>
+          </button>
+          <button class="hub-tab-btn" type="button" data-hub-tab="values">
+            <span class="tab-ico">🌿</span>
+            <span data-i18n="tab_values">القيم والسمعة</span>
+          </button>
+          <button class="hub-tab-btn" type="button" data-hub-tab="rivals">
+            <span class="tab-ico">🏆</span>
+            <span data-i18n="tab_rivals">ترتيب المنافسين</span>
+          </button>
+
+          <div class="sidebar-spacer"></div>
+          <button id="btn-hub-enter-auction" class="btn btn-gold btn-sm shimmer-cta" type="button">
+            <span>🔨</span>
+            <span data-i18n="btn_start_auction">دخول مزاد الموسم</span>
+          </button>
+        </nav>
+
+        <main id="hub-content-area" class="hub-content">
+          <!-- Tab 1: Auction & Parcels -->
+          <div id="hub-tab-auction" class="hub-panel active">
+            <div class="panel-header">
+              <div>
+                <h2 data-i18n="auction_title">المزاد الحي لحقول النفط</h2>
+                <p class="panel-desc" data-i18n="auction_desc">نافس وكلاء الشركات المنافسة على أفضل قطعة أرض غنية بالنفط!</p>
+              </div>
+              <div class="panel-header-actions">
+                <button id="btn-enter-field" class="btn btn-eco hidden" type="button">
+                  <span>⛏️</span>
+                  <span data-i18n="btn_enter_field">بدء الحفر في الحقل</span>
+                </button>
+                <button id="btn-start-auction" class="btn btn-gold shimmer-cta" type="button">
+                  <span>🔨</span>
+                  <span data-i18n="btn_start_auction">دخول مزاد الموسم</span>
+                </button>
+              </div>
+            </div>
+            <div id="hub-parcels-grid" class="parcels-grid"></div>
+          </div>
+
+          <!-- Tab 2: Upgrades -->
+          <div id="hub-tab-upgrades" class="hub-panel">
+            <div class="panel-header">
+              <h2 data-i18n="tab_upgrades">تطوير المعدات</h2>
+            </div>
+            <div id="hub-upgrades-grid" class="upgrades-grid"></div>
+          </div>
+
+          <!-- Tab 3: AI Agents HQ -->
+          <div id="hub-tab-agents" class="hub-panel">
+            <div class="panel-header">
+              <h2 data-i18n="agents_title">مركز قيادة الوكلاء الأذكياء</h2>
+            </div>
+            <div class="agents-hq-split">
+              <div id="hub-agents-list" class="agents-cards-col"></div>
+              <div class="agent-feed-panel">
+                <div class="feed-header">
+                  <span class="pulse-dot"></span>
+                  <h3 data-i18n="agent_log_title">سجل قرارات الوكلاء المباشر</h3>
+                </div>
+                <div id="hub-agent-logs" class="agent-log-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Market Exchange & Contracts -->
+          <div id="hub-tab-market" class="hub-panel">
+            <div class="panel-header">
+              <h2 data-i18n="tab_market">البورصة والعقود</h2>
+              <div id="hub-market-event" class="market-event-pill hidden"></div>
+            </div>
+            <div class="market-split">
+              <div class="market-chart-card">
+                <div class="market-tickers">
+                  <div class="ticker ticker-east">
+                    <span class="ticker-dot"></span>
+                    <span data-i18n="east_market">شركة الشرق</span>
+                    <strong id="hub-east-price">$28</strong>
+                  </div>
+                  <div class="ticker ticker-west">
+                    <span class="ticker-dot"></span>
+                    <span data-i18n="west_market">نفط الغرب</span>
+                    <strong id="hub-west-price">$31</strong>
+                  </div>
+                  <div class="ticker ticker-refined">
+                    <span data-i18n="refined_price">الوقود المكرر</span>
+                    <strong id="hub-refined-price">$55</strong>
+                  </div>
+                  <div class="ticker ticker-gas">
+                    <span>GAS</span>
+                    <strong id="hub-gas-price">$18</strong>
+                  </div>
+                </div>
+                <div class="sparkline-wrap">
+                  <canvas id="market-sparkline-canvas" width="440" height="170"></canvas>
+                </div>
+              </div>
+
+              <div class="contracts-card">
+                <h3 data-i18n="contracts_title">عقود التوريد والمواسم</h3>
+                <div id="hub-contracts-list" class="contracts-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 5: Values & ESG -->
+          <div id="hub-tab-values" class="hub-panel">
+            <div class="panel-header">
+              <h2 data-i18n="values_title">لوحة القيم والاستدامة (ESG)</h2>
+              <span id="hub-tax-discount" class="badge badge-eco"></span>
+            </div>
+            <div id="hub-values-grid" class="values-grid"></div>
+          </div>
+
+          <!-- Tab 6: Rival Leaderboard -->
+          <div id="hub-tab-rivals" class="hub-panel">
+            <div class="panel-header">
+              <h2 data-i18n="tab_rivals">ترتيب المنافسين</h2>
+            </div>
+            <div id="hub-rivals-list" class="rivals-list"></div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- ==================== 3. AUCTION SCREEN ==================== -->
+    <section id="screen-auction" class="screen" aria-label="Live Parcel Auction">
+      <header class="auction-topbar">
+        <button id="btn-auction-back" class="btn btn-ghost btn-xs" type="button">
+          <span>↩</span>
+          <span data-i18n="back_to_hub">العودة للمدينة</span>
+        </button>
+        <div class="auction-title-group">
+          <h2 data-i18n="auction_title">المزاد الحي لحقول النفط</h2>
+          <span id="auction-season-badge" class="badge badge-gold">S1</span>
+        </div>
+        <div class="stat-pill stat-cash">
+          <span>💵</span>
+          <span id="auction-player-cash">$10,000</span>
+        </div>
+      </header>
+
+      <div class="auction-grid">
+        <div class="auction-left">
+          <div id="auction-parcel-card" class="auction-parcel-card">
+            <div class="parcel-banner">
+              <span id="auction-parcel-biome-ico" class="biome-ico">🏜️</span>
+              <div>
+                <h3 id="auction-parcel-name">رمال الصحراء الذهبية</h3>
+                <p id="auction-parcel-desc" class="muted-text" data-i18n="auction_desc">نافس وكلاء الشركات المنافسة على أفضل قطعة أرض غنية بالنفط!</p>
+              </div>
+            </div>
+            <div id="auction-parcel-stats" class="parcel-mini-stats"></div>
+          </div>
+
+          <div id="auction-rivals-stage" class="rivals-stage">
+            <!-- Populated dynamically with the 3 rival avatars & speech bubbles -->
+          </div>
+        </div>
+
+        <div class="auction-podium">
+          <div class="timer-block">
+            <div class="timer-labels">
+              <span data-i18n="auction_timer">الوقت المتبقي</span>
+              <strong id="auction-timer-text">10.0s</strong>
+            </div>
+            <div class="progress-track">
+              <div id="auction-timer-bar" class="progress-fill gold-fill" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="bid-readout">
+            <div class="bid-box">
+              <span class="bid-lbl" data-i18n="auction_current_bid">المزايدة الحالية</span>
+              <strong id="auction-current-bid" class="bid-amount">$1,800</strong>
+            </div>
+            <div class="bid-box">
+              <span class="bid-lbl" data-i18n="auction_highest_bidder">صاحب أعلى عرض</span>
+              <strong id="auction-highest-bidder" class="bid-holder">—</strong>
+            </div>
+          </div>
+
+          <div id="auction-controls" class="auction-controls">
+            <button id="btn-bid-250" class="btn btn-gold" type="button" data-i18n="auction_bid_100">+$250 مزايدة</button>
+            <button id="btn-bid-600" class="btn btn-primary" type="button" data-i18n="auction_bid_500">+$600 قفزة</button>
+            <button id="btn-auction-pass" class="btn btn-outline btn-full" type="button" data-i18n="auction_pass">انسحاب (انتظار قطعة أخرى)</button>
+          </div>
+
+          <div id="auction-result-banner" class="auction-result hidden">
+            <div id="auction-result-text" class="auction-result-msg"></div>
+            <button id="btn-auction-continue" class="btn btn-eco shimmer-cta" type="button" data-i18n="btn_enter_field">بدء الحفر في الحقل</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. FIELD SCREEN ==================== -->
+    <section id="screen-field" class="screen" aria-label="Drilling Field">
+      <canvas id="field-canvas"></canvas>
+
+      <!-- Top Glassmorphic HUD -->
+      <header class="field-hud-top">
+        <div class="hud-group hud-vitals">
+          <div class="hud-pill hud-day-pill">
+            <span class="hud-ico">📅</span>
+            <span id="hud-day">1/120</span>
+            <div class="mini-progress"><div id="hud-day-bar" class="mini-fill gold-fill" style="width:0%"></div></div>
+          </div>
+          <div class="hud-pill hud-cash-pill">
+            <span class="hud-ico">💵</span>
+            <strong id="hud-cash">$10,000</strong>
+          </div>
+        </div>
+
+        <div class="hud-group hud-storage">
+          <div class="hud-storage-item">
+            <span class="hud-lbl" data-i18n="oil_stored">المخزون</span>
+            <div class="storage-bar-wrap">
+              <div id="hud-crude-bar" class="storage-bar crude-bar" style="width:0%"></div>
+            </div>
+            <span id="hud-crude-text" class="hud-num">0/200</span>
+          </div>
+          <div class="hud-storage-item">
+            <span class="hud-lbl" data-i18n="refined_stored">المكرر</span>
+            <div class="storage-bar-wrap">
+              <div id="hud-refined-bar" class="storage-bar refined-bar" style="width:0%"></div>
+            </div>
+            <span id="hud-refined-text" class="hud-num">0/100</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-markets">
+          <button id="hud-sell-east-btn" class="hud-price-btn east" type="button" title="Sell East">
+            <span class="dot"></span>
+            <span data-i18n="east_market">الشرق</span>
+            <strong id="hud-east-price">$28</strong>
+          </button>
+          <button id="hud-sell-west-btn" class="hud-price-btn west" type="button" title="Sell West">
+            <span class="dot"></span>
+            <span data-i18n="west_market">الغرب</span>
+            <strong id="hud-west-price">$31</strong>
+          </button>
+        </div>
+
+        <div class="hud-group hud-actions">
+          <div id="hud-agent-pills" class="hud-agent-pills">
+            <button id="btn-toggle-feed-drawer" class="agent-pill active" type="button" title="AI Feed">
+              <span class="pulse-dot"></span>
+              <span>AI</span>
+            </button>
+          </div>
+          <button id="hud-agents-btn" class="hud-ctrl-btn" type="button" title="AI Agents">🤖</button>
+          <button id="hud-speed-btn" class="hud-ctrl-btn" type="button">1x</button>
+          <button id="hud-pause-btn" class="hud-ctrl-btn" type="button">⏸</button>
+          <button id="hud-sound-btn" class="hud-ctrl-btn" type="button">🔊</button>
+          <button id="hud-end-season-btn" class="hud-ctrl-btn danger" type="button" title="End Lease">🏁</button>
+        </div>
+      </header>
+
+      <!-- Floating Hint / Event Strip -->
+      <div class="field-floating-strips">
+        <div id="hud-hint-pill" class="hud-hint-pill" data-i18n="field_hint_rig">اضغط على سطح الأرض لبناء حفار نفط ($450)</div>
+        <div id="hud-event-banner" class="hud-event-banner hidden"></div>
+      </div>
+
+      <!-- Collapsible Agent Feed Drawer inside #screen-field -->
+      <aside id="field-agent-feed-drawer" class="field-feed-drawer collapsed" aria-label="Field Agent Feed">
+        <div class="feed-drawer-head">
+          <span class="pulse-dot"></span>
+          <span data-i18n="agent_log_title">سجل قرارات الوكلاء المباشر</span>
+          <button id="btn-close-feed-drawer" class="icon-close-xs" type="button">✕</button>
+        </div>
+        <div id="field-agent-feed-list" class="field-feed-list"></div>
+      </aside>
+
+      <!-- Bottom Glassmorphic Tool Dock -->
+      <footer class="field-hud-bottom">
+        <div class="tool-dock">
+          <button class="tool-btn" type="button" data-tool="scan">
+            <span class="tool-ico pulsing-badge">📡</span>
+            <span class="tool-lbl" data-i18n="tool_scan">مسح زلزالي</span>
+          </button>
+          <button class="tool-btn active" type="button" data-tool="rig">
+            <span class="tool-ico">🏗️</span>
+            <span class="tool-lbl" data-i18n="tool_rig">بناء حفار</span>
+          </button>
+          <button class="tool-btn" type="button" data-tool="pipe">
+            <span class="tool-ico">🔧</span>
+            <span class="tool-lbl" data-i18n="tool_pipe">مد أنبوب</span>
+          </button>
+          <button class="tool-btn" type="button" data-tool="silo">
+            <span class="tool-ico">🛢️</span>
+            <span class="tool-lbl" data-i18n="tool_silo">بناء خزان</span>
+          </button>
+          <button class="tool-btn" type="button" data-tool="refinery">
+            <span class="tool-ico">🏭</span>
+            <span class="tool-lbl" data-i18n="tool_refinery">بناء مصفاة</span>
+          </button>
+          <button class="tool-btn" type="button" data-tool="repair">
+            <span class="tool-ico">🛡️</span>
+            <span class="tool-lbl" data-i18n="tool_repair">صيانة وإغلاق تسرب</span>
+          </button>
+
+          <div class="dock-divider"></div>
+
+          <button id="hud-refine-toggle" class="tool-btn toggle-btn" type="button">
+            <span class="tool-ico">⚗️</span>
+            <span class="tool-lbl" data-i18n="tool_refine_toggle">تكرير تلقائي</span>
+          </button>
+          <button id="btn-field-sell-east" class="tool-btn sell-east" type="button">
+            <span class="tool-ico">🚛</span>
+            <span class="tool-lbl" data-i18n="tool_sell_east">بيع للشرق</span>
+          </button>
+          <button id="btn-field-sell-west" class="tool-btn sell-west" type="button">
+            <span class="tool-ico">🚚</span>
+            <span class="tool-lbl" data-i18n="tool_sell_west">بيع للغرب</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== 5. REPORT SCREEN ==================== -->
+    <section id="screen-report" class="screen" aria-label="Season Report">
+      <header class="report-header">
+        <span class="report-trophy">📊</span>
+        <h2 id="report-title">التقرير المالي للموسم 1</h2>
+      </header>
+
+      <div class="report-grid">
+        <div class="report-card report-finance">
+          <div class="report-rows">
+            <div class="report-row highlight">
+              <span data-i18n="report_profit">صافي أرباح الموسم</span>
+              <strong id="report-profit">$0</strong>
+            </div>
+            <div class="report-row">
+              <span data-i18n="report_extracted">النفط المستخرج</span>
+              <strong id="report-extracted">0 bbl</strong>
+            </div>
+            <div class="report-row">
+              <span data-i18n="report_refined">الوقود المكرر</span>
+              <strong id="report-refined">0 bbl</strong>
+            </div>
+            <div class="report-row eco-row">
+              <span data-i18n="report_eco_bonus">منحة الاستدامة والقيم</span>
+              <strong id="report-eco-bonus">+$0</strong>
+            </div>
+            <div class="report-row tax-row">
+              <span data-i18n="report_tax">الضرائب المدفوعة</span>
+              <strong id="report-tax">-$0</strong>
+            </div>
+          </div>
+          <div id="report-values-pills" class="report-values-pills"></div>
+        </div>
+
+        <div class="report-card report-rivals">
+          <h3 data-i18n="tab_rivals">ترتيب المنافسين</h3>
+          <div id="report-rivals-list" class="rivals-list compact"></div>
+          <div class="report-actions">
+            <button id="btn-next-season" class="btn btn-gold shimmer-cta btn-full" type="button" data-i18n="report_next_season">الانتقال للموسم التالي</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODALS ==================== -->
+    <div id="modal-tutorial" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 data-i18n="tutorial_title">كيف تبني إمبراطورية النفط الأسطورية؟</h3>
+          <button id="btn-close-tutorial" class="icon-close" type="button">✕</button>
+        </div>
+        <div id="tutorial-body" class="modal-body tutorial-text"></div>
+        <div class="modal-foot">
+          <button id="btn-tutorial-ok" class="btn btn-gold btn-sm" type="button" data-i18n="close">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-agents-drawer" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <h3 data-i18n="agents_title">مركز قيادة الوكلاء الأذكياء</h3>
+          <button id="btn-close-agents-modal" class="icon-close" type="button">✕</button>
+        </div>
+        <div class="modal-body agents-modal-split">
+          <div id="modal-agents-list" class="agents-cards-col"></div>
+          <div class="agent-feed-panel">
+            <div class="feed-header">
+              <span class="pulse-dot"></span>
+              <h4 data-i18n="agent_log_title">سجل قرارات الوكلاء المباشر</h4>
+            </div>
+            <div id="modal-agent-logs" class="agent-log-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toast-container" aria-live="polite"></div>
+
+  </div>
+
+  <!-- Scripts in exact required order -->
+  <script src="js/state.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/agents.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

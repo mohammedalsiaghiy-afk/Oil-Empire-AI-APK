@@ -1,0 +1,21 @@
+# Gradle & Android build artifacts
+.gradle/
+build/
+app/build/
+captures/
+.navigation/
+output.json
+
+# Local environment config
+local.properties
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+
+# Keystores (keep sensitive release keys out of git)
+*.jks
+*.keystore

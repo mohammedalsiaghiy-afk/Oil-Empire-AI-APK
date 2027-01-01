@@ -13,7 +13,7 @@
       maxLevel: 5,
       baseCost: 900,
       costMult: 1.75,
-      icon: '⛏️',
+      icon: 'drill',
       nameKey: 'upg_drill_speed',
       descKey: 'upg_drill_speed_desc'
     },
@@ -22,7 +22,7 @@
       maxLevel: 5,
       baseCost: 1100,
       costMult: 1.8,
-      icon: '🛢️',
+      icon: 'pipe',
       nameKey: 'upg_pipe_width',
       descKey: 'upg_pipe_width_desc'
     },
@@ -31,7 +31,7 @@
       maxLevel: 5,
       baseCost: 850,
       costMult: 1.7,
-      icon: '📡',
+      icon: 'dowser',
       nameKey: 'upg_seismic',
       descKey: 'upg_seismic_desc'
     },
@@ -40,7 +40,7 @@
       maxLevel: 5,
       baseCost: 1000,
       costMult: 1.7,
-      icon: '🏗️',
+      icon: 'silo',
       nameKey: 'upg_silo',
       descKey: 'upg_silo_desc'
     },
@@ -49,7 +49,7 @@
       maxLevel: 5,
       baseCost: 1800,
       costMult: 1.85,
-      icon: '🏭',
+      icon: 'refinery',
       nameKey: 'upg_refinery',
       descKey: 'upg_refinery_desc'
     },
@@ -58,7 +58,7 @@
       maxLevel: 5,
       baseCost: 1200,
       costMult: 1.75,
-      icon: '🚛',
+      icon: 'wagon',
       nameKey: 'upg_tanker',
       descKey: 'upg_tanker_desc'
     },
@@ -67,7 +67,7 @@
       maxLevel: 5,
       baseCost: 1300,
       costMult: 1.7,
-      icon: '🌿',
+      icon: 'leaf',
       nameKey: 'upg_eco',
       descKey: 'upg_eco_desc'
     }
@@ -85,7 +85,7 @@
       depthScale: 1.0,
       durationDays: 120,
       unlockSeason: 1,
-      color: '#d99b43'
+      color: '#c98a38'
     },
     {
       id: 'emerald_coast',
@@ -98,7 +98,7 @@
       depthScale: 1.1,
       durationDays: 130,
       unlockSeason: 1,
-      color: '#2d9d92'
+      color: '#2d7885'
     },
     {
       id: 'basalt_canyon',
@@ -111,7 +111,7 @@
       depthScale: 1.2,
       durationDays: 140,
       unlockSeason: 2,
-      color: '#b4533c'
+      color: '#a84732'
     },
     {
       id: 'ancient_salt_dome',
@@ -124,7 +124,7 @@
       depthScale: 1.3,
       durationDays: 150,
       unlockSeason: 3,
-      color: '#8b6fd6'
+      color: '#6e588c'
     }
   ];
 
@@ -132,40 +132,44 @@
     {
       id: 'goldenFalcon',
       nameKey: 'rival_golden_falcon',
-      avatar: '🦅',
-      color: '#f59e0b',
-      personality: 'aggressive', // Bids hard in auctions, high volume
+      avatar: 'falcon',
+      color: '#c88a28',
+      personality: 'aggressive',
       startingCash: 9500,
+      startingShares: 12,
       ecoFocus: 0.45
     },
     {
       id: 'ecoPetro',
       nameKey: 'rival_eco_petro',
-      avatar: '🌿',
-      color: '#10b981',
-      personality: 'eco', // High reputation, wins VIP contracts
+      avatar: 'leaf',
+      color: '#3e7c4d',
+      personality: 'eco',
       startingCash: 9200,
+      startingShares: 10,
       ecoFocus: 0.9
     },
     {
       id: 'blackStorm',
       nameKey: 'rival_black_storm',
-      avatar: '⚡',
-      color: '#ef4444',
-      personality: 'gambler', // Deep drilling, volatile market moves
+      avatar: 'storm',
+      color: '#b84a32',
+      personality: 'gambler',
       startingCash: 9800,
+      startingShares: 8,
       ecoFocus: 0.3
     }
   ];
 
   function createInitialState() {
     return {
-      version: 1,
+      version: 3,
       lang: 'ar', // 'ar' | 'en'
       soundEnabled: true,
       hapticsEnabled: true,
       screen: 'menu', // 'menu' | 'hub' | 'auction' | 'field' | 'report'
       season: 1,
+      townShares: 15, // Player ownership toward Mayor (51%)
       companyName: 'شركة النجم للنفط',
       cash: 10000,
       totalRevenue: 0,
@@ -238,6 +242,7 @@
         personality: def.personality,
         cash: def.startingCash,
         netWorth: def.startingCash,
+        shares: def.startingShares || 10,
         barrels: 0,
         ecoScore: Math.round(def.ecoFocus * 100),
         reputation: Math.round(50 + def.ecoFocus * 40),
@@ -285,6 +290,7 @@
         soundEnabled: state.soundEnabled,
         hapticsEnabled: state.hapticsEnabled,
         season: state.season,
+        townShares: state.townShares || 15,
         companyName: state.companyName,
         cash: state.cash,
         totalRevenue: state.totalRevenue,

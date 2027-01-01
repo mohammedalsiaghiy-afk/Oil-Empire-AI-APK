@@ -205,21 +205,21 @@
       taxPaid: 0
     };
 
-    // Update rival corporations for end-of-season leaderboard
-    if (global.OilAgents && typeof global.OilAgents.simulateRivalsSeason === 'function') {
-      try {
-        global.OilAgents.simulateRivalsSeason(state);
-      } catch (e) {
-        // fallback below
+    // engine.js already calls simulateRivalsSeason(state, summary); only fallback if missing
+    if (!sum.rivalsSimulated && state.rivals) {
+      if (global.OilAgents && typeof global.OilAgents.simulateRivalsSeason === 'function') {
+        try {
+          global.OilAgents.simulateRivalsSeason(state, sum);
+        } catch (e) {}
+      } else {
+        state.rivals.forEach((r) => {
+          const gain = Math.round(1400 + Math.random() * 2400 + (state.season || 1) * 450);
+          const bbl = Math.round(110 + Math.random() * 190);
+          r.cash += gain;
+          r.barrels = (r.barrels || 0) + bbl;
+          r.netWorth = Math.round(r.cash + r.barrels * 6);
+        });
       }
-    } else if (state.rivals) {
-      state.rivals.forEach((r) => {
-        const gain = Math.round(1400 + Math.random() * 2400 + (state.season || 1) * 450);
-        const bbl = Math.round(110 + Math.random() * 190);
-        r.cash += gain;
-        r.barrels = (r.barrels || 0) + bbl;
-        r.netWorth = Math.round(r.cash + r.barrels * 6);
-      });
     }
 
     state.currentParcel = null;
@@ -381,6 +381,12 @@
         startFieldSession(state.currentParcel);
       });
     }
+    if ($('btn-hub-enter-field')) {
+      $('btn-hub-enter-field').addEventListener('click', () => {
+        if (global.OilAudio) global.OilAudio.playClick();
+        startFieldSession(state.currentParcel);
+      });
+    }
 
     if ($('btn-auction-back')) {
       $('btn-auction-back').addEventListener('click', () => {
@@ -537,7 +543,29 @@
         }
         saveCurrentGame();
         OilUI.renderHub(state);
-        OilUI.showToast(`${def.icon} ${t(def.nameKey)} (${t('lvl')} ${lvl + 1})`, 'success');
+        OilUI.showToast(`${t(def.nameKey)} (${t('lvl')} ${lvl + 1})`, 'gold');
+      },
+      onBuyShare: () => {
+        const sharePrice = 1600 + ((state.season || 1) - 1) * 450;
+        if ((state.townShares || 15) >= 100) return;
+        if (state.cash < sharePrice) {
+          OilUI.showToast(t('cash') + ' ($' + sharePrice + ')', 'danger');
+          return;
+        }
+        state.cash -= sharePrice;
+        state.totalExpenses = (state.totalExpenses || 0) + sharePrice;
+        state.townShares = Math.min(100, (state.townShares || 15) + 2);
+        if (global.OilAudio) {
+          global.OilAudio.playCash();
+          global.OilAudio.vibrate(25);
+        }
+        saveCurrentGame();
+        OilUI.renderHub(state);
+        if (state.townShares >= 51) {
+          OilUI.showToast(t('mayor_crowned'), 'gold');
+        } else {
+          OilUI.showToast(`${t('shares_label')}: ${state.townShares}%`, 'gold');
+        }
       },
       onToggleAgent: (agentId) => {
         if (!state.agents || !state.agents[agentId]) return;

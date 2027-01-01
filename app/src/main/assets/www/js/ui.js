@@ -1,6 +1,6 @@
 /**
- * Oil Empire AI - Bilingual Landscape UI Controller
- * Manages screens, Hub tabs, Live Auction, Field HUD, Modals, Sparkline Chart & Toasts.
+ * Oil Empire 1899 — Bilingual Landscape UI Controller (Zero Emojis)
+ * Manages 1899 Town Street, Parchment Ledgers, Auction Hall, Field HUD, Report & Toasts.
  */
 (function (global) {
   'use strict';
@@ -11,17 +11,43 @@
   let auctionTimers = { tick: null, rival: null };
   let auctionCtx = null;
 
-  const BIOME_ICONS = {
-    desert: '🏜️',
-    coast: '🌊',
-    canyon: '🪨',
-    dome: '💎'
+  /* ==================== HANDCRAFTED INLINE SVG ICON REGISTRY ==================== */
+  const ICON_PATHS = {
+    drill: '<path d="M5 21L10 4h4l5 17M3 21h18M7.5 14h9M9 9h6"/>',
+    pipe: '<path d="M4 6h7v12h9"/><circle cx="11" cy="12" r="2.5" fill="currentColor"/>',
+    dowser: '<path d="M12 3v7l-5 9m5-9l5 9"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/>',
+    silo: '<rect x="6" y="5" width="12" height="15" rx="2"/><path d="M6 10h12M6 15h12"/>',
+    refinery: '<path d="M3 21V10l5 3V10l5 3V7h4v14H3z"/><path d="M17 7V4m2 3V3"/>',
+    wagon: '<rect x="3" y="8" width="13" height="8" rx="1"/><path d="M16 11h4l1 3v2h-5"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+    leaf: '<path d="M12 22V12M12 12C7 12 4 8 4 3c5 0 8 3 8 9zm0 0c5 0 8-4 8-9-5 0-8 3-8 9z"/>',
+    star: '<polygon points="12,2 15,8.5 22,9.3 17,14 18.3,21 12,17.5 5.7,21 7,14 2,9.3 9,8.5"/>',
+    morale: '<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0114 0"/>',
+    efficiency: '<polygon points="13,2 4,14 12,14 11,22 20,10 12,10"/>',
+    market: '<path d="M3 20h18M5 16l4-5 4 3 6-8"/>',
+    shield: '<path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
+    crown: '<path d="M3 18h18l-2-10-4.5 4L12 5l-2.5 7L5 8l-2 10z"/>',
+    falcon: '<path d="M4 12l6-5 2 2 4-3 4 4-6 3-3 5-3-4-4-2z"/>',
+    storm: '<polygon points="13,2 4,14 12,14 11,22 20,10 12,10"/>',
+    desert: '<path d="M2 18c4-5 8-5 12 0 3-3 5-3 8 0"/><circle cx="17" cy="7" r="3"/>',
+    coast: '<path d="M2 14c3-2 6 2 9 0s6 2 9 0M2 18c3-2 6 2 9 0s6 2 9 0"/><circle cx="12" cy="7" r="2.5"/>',
+    canyon: '<path d="M2 20l5-10 4 5 5-9 6 14H2z"/>',
+    dome: '<polygon points="12,3 20,10 12,21 4,10"/>',
+    soundOn: '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/>',
+    soundOff: '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M16 9l5 6m0-6l-5 6"/>',
+    pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+    play: '<polygon points="6,4 20,12 6,20" fill="currentColor"/>'
   };
 
+  function iconSvg(name, size) {
+    const sz = size || 16;
+    const body = ICON_PATHS[name] || ICON_PATHS.drill;
+    return `<svg class="svg-ico" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  }
+
   const AGENT_META = {
-    geoScout: { icon: '📡', nameKey: 'agent_geoScout', descKey: 'agent_geoScout_desc' },
-    marketTrader: { icon: '📈', nameKey: 'agent_marketTrader', descKey: 'agent_marketTrader_desc' },
-    opsEco: { icon: '🛡️', nameKey: 'agent_opsEco', descKey: 'agent_opsEco_desc' }
+    geoScout: { icon: 'dowser', nameKey: 'agent_geoScout', descKey: 'agent_geoScout_desc' },
+    marketTrader: { icon: 'market', nameKey: 'agent_marketTrader', descKey: 'agent_marketTrader_desc' },
+    opsEco: { icon: 'shield', nameKey: 'agent_opsEco', descKey: 'agent_opsEco_desc' }
   };
 
   function $(id) {
@@ -60,15 +86,59 @@
     syncSoundAndHapticsIcons(state);
   }
 
+  function openLedgerTab(tabName) {
+    switchHubTab(tabName);
+    const backdrop = $('hub-ledger-backdrop');
+    if (backdrop) backdrop.classList.remove('hidden');
+  }
+
+  function closeLedger() {
+    const backdrop = $('hub-ledger-backdrop');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+
   function bindStaticEvents() {
-    // Hub sidebar tab switching
-    const tabBtns = document.querySelectorAll('.hub-tab-btn[data-hub-tab]');
-    tabBtns.forEach((btn) => {
+    // Illustrated Town Street buildings open the Parchment Ledger overlay
+    document.querySelectorAll('.town-building[data-hub-building]').forEach((bldg) => {
+      bldg.addEventListener('click', () => {
+        playClick();
+        const targetTab = bldg.getAttribute('data-hub-building');
+        openLedgerTab(targetTab);
+      });
+    });
+
+    // Ledger mini tabs
+    document.querySelectorAll('.hub-tab-btn[data-hub-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         playClick();
-        const tab = btn.getAttribute('data-hub-tab');
-        switchHubTab(tab);
+        switchHubTab(btn.getAttribute('data-hub-tab'));
       });
+    });
+
+    // Close ledger overlay
+    if ($('btn-close-ledger')) {
+      $('btn-close-ledger').addEventListener('click', () => {
+        playClick();
+        closeLedger();
+      });
+    }
+    if ($('hub-ledger-backdrop')) {
+      $('hub-ledger-backdrop').addEventListener('click', (e) => {
+        if (e.target === $('hub-ledger-backdrop')) {
+          playClick();
+          closeLedger();
+        }
+      });
+    }
+
+    // Buy town share buttons
+    ['btn-buy-share', 'btn-buy-share-rivals'].forEach((id) => {
+      if ($(id)) {
+        $(id).addEventListener('click', () => {
+          playClick();
+          if (cbs.onBuyShare) cbs.onBuyShare();
+        });
+      }
     });
 
     // Tutorial modal open/close
@@ -112,15 +182,13 @@
     if (name !== 'auction') {
       clearAuctionTimers();
     }
-    const screens = document.querySelectorAll('.screen');
-    screens.forEach((s) => s.classList.remove('active'));
+    if (name !== 'hub') {
+      closeLedger();
+    }
+    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
     const target = $('screen-' + name);
-    if (target) {
-      target.classList.add('active');
-    }
-    if (appState) {
-      appState.screen = name;
-    }
+    if (target) target.classList.add('active');
+    if (appState) appState.screen = name;
     if (name === 'hub' && currentHubTab === 'market' && appState) {
       requestAnimationFrame(() => drawMarketSparkline(appState));
     }
@@ -157,18 +225,16 @@
 
   function syncSoundAndHapticsIcons(state) {
     if (!state) return;
-    const soundIcon = state.soundEnabled ? '🔊' : '🔇';
+    const svg = iconSvg(state.soundEnabled ? 'soundOn' : 'soundOff', 16);
     ['btn-menu-sound', 'btn-hub-sound', 'hud-sound-btn'].forEach((id) => {
       const el = $(id);
       if (el) {
-        el.textContent = soundIcon;
+        el.innerHTML = svg;
         el.classList.toggle('muted', !state.soundEnabled);
       }
     });
     const hapticsBtn = $('btn-menu-haptics');
-    if (hapticsBtn) {
-      hapticsBtn.classList.toggle('muted', !state.hapticsEnabled);
-    }
+    if (hapticsBtn) hapticsBtn.classList.toggle('muted', !state.hapticsEnabled);
   }
 
   /* ==================== 1. MENU SCREEN ==================== */
@@ -184,16 +250,12 @@
       btnContinue.classList.toggle('hidden', !hasSave);
       if (hasSave && preview) {
         const saved = cbs.getSavedPreview ? cbs.getSavedPreview() : null;
-        if (saved) {
-          preview.textContent = `${t('season')} ${saved.season} • ${fmtMoney(saved.cash)}`;
-        } else {
-          preview.textContent = '';
-        }
+        preview.textContent = saved ? `${t('season')} ${saved.season} • ${fmtMoney(saved.cash)}` : '';
       }
     }
   }
 
-  /* ==================== 2. HUB SCREEN ==================== */
+  /* ==================== 2. TOWN STREET HUB ==================== */
   function renderHub(state) {
     appState = state;
     syncSoundAndHapticsIcons(state);
@@ -201,8 +263,18 @@
     if ($('hub-company-name')) $('hub-company-name').textContent = state.companyName || t('auction_you');
     if ($('hub-season-badge')) $('hub-season-badge').textContent = `${t('season')} ${state.season}`;
     if ($('hub-cash')) $('hub-cash').textContent = fmtMoney(state.cash);
+    if ($('hub-shares')) $('hub-shares').textContent = `${Math.round(state.townShares || 15)}%`;
     if ($('hub-eco')) $('hub-eco').textContent = Math.round(state.values.ecoScore);
     if ($('hub-rep')) $('hub-rep').textContent = Math.round(state.values.reputation);
+
+    const sharePrice = 1600 + ((state.season || 1) - 1) * 450;
+    ['btn-buy-share', 'btn-buy-share-rivals'].forEach((id) => {
+      const btn = $(id);
+      if (btn) {
+        btn.textContent = `${t('btn_buy_share')} (${fmtMoney(sharePrice)})`;
+        btn.disabled = (state.townShares || 15) >= 100 || state.cash < sharePrice;
+      }
+    });
 
     renderHubAuctionTab(state);
     renderHubUpgradesTab(state);
@@ -216,14 +288,13 @@
     const grid = $('hub-parcels-grid');
     if (!grid || !global.OilState) return;
 
-    const btnEnterField = $('btn-enter-field');
-    const btnStartAuction = $('btn-start-auction');
-    const btnSidebarAuction = $('btn-hub-enter-auction');
-
     const hasParcel = Boolean(state.currentParcel);
-    if (btnEnterField) btnEnterField.classList.toggle('hidden', !hasParcel);
-    if (btnStartAuction) btnStartAuction.classList.toggle('hidden', hasParcel);
-    if (btnSidebarAuction) btnSidebarAuction.classList.toggle('hidden', hasParcel);
+    ['btn-enter-field', 'btn-hub-enter-field'].forEach((id) => {
+      if ($(id)) $(id).classList.toggle('hidden', !hasParcel);
+    });
+    ['btn-start-auction', 'btn-hub-enter-auction'].forEach((id) => {
+      if ($(id)) $(id).classList.toggle('hidden', hasParcel);
+    });
 
     grid.innerHTML = '';
     global.OilState.REGION_PARCELS.forEach((parcel) => {
@@ -234,11 +305,11 @@
       card.innerHTML = `
         <div class="parcel-card-top">
           <div class="parcel-card-title">
-            <span>${BIOME_ICONS[parcel.biome] || '🛢️'}</span>
+            <span style="color:${parcel.color}">${iconSvg(parcel.biome, 18)}</span>
             <span>${t(parcel.nameKey)}</span>
           </div>
           <span class="badge ${isWon ? 'badge-eco' : 'badge-gold'}">
-            ${isWon ? '✓' : unlocked ? fmtMoney(parcel.baseBid) : `S${parcel.unlockSeason}+`}
+            ${isWon ? t('contract_active') : unlocked ? fmtMoney(parcel.baseBid) : `S${parcel.unlockSeason}+`}
           </span>
         </div>
         <div class="parcel-stats-grid">
@@ -272,7 +343,7 @@
       card.className = 'upgrade-card';
       card.innerHTML = `
         <div class="upgrade-head">
-          <div class="upgrade-ico">${upg.icon}</div>
+          <div class="upgrade-ico">${iconSvg(upg.icon, 20)}</div>
           <div>
             <div class="upgrade-title">${t(upg.nameKey)}</div>
             <div class="upgrade-desc">${t(upg.descKey)}</div>
@@ -281,7 +352,7 @@
         <div class="level-pips">${pipsHtml}</div>
         <div class="upgrade-foot">
           <span class="badge badge-cyan">${t('lvl')} ${level}/${upg.maxLevel}</span>
-          <button class="btn btn-xs ${isMax ? 'btn-ghost' : 'btn-gold'}" ${canAfford ? '' : 'disabled'}>
+          <button class="btn btn-xs ${isMax ? 'btn-outline-dark' : 'btn-gold'}" ${canAfford ? '' : 'disabled'}>
             ${isMax ? t('max_lvl') : `${t('upgrade')} • ${fmtMoney(cost)}`}
           </button>
         </div>
@@ -290,9 +361,7 @@
       const buyBtn = card.querySelector('button');
       if (buyBtn && !isMax) {
         buyBtn.addEventListener('click', () => {
-          if (cbs.onBuyUpgrade) {
-            cbs.onBuyUpgrade(upg.id);
-          }
+          if (cbs.onBuyUpgrade) cbs.onBuyUpgrade(upg.id);
         });
       }
       grid.appendChild(card);
@@ -324,13 +393,13 @@
         card.innerHTML = `
           <div class="agent-card-top">
             <div class="agent-id-wrap">
-              <div class="agent-avatar">${meta.icon}</div>
+              <div class="agent-avatar">${iconSvg(meta.icon, 18)}</div>
               <div>
                 <div class="agent-name">${t(meta.nameKey)} <span class="badge badge-cyan">${t('lvl')} ${agent.level}</span></div>
                 <div class="agent-desc">${t(meta.descKey)}</div>
               </div>
             </div>
-            <button class="btn btn-xs ${agent.enabled ? 'btn-eco' : 'btn-ghost'}" data-role="toggle">
+            <button class="btn btn-xs ${agent.enabled ? 'btn-eco' : 'btn-outline-dark'}" data-role="toggle">
               ${agent.enabled ? t('agent_active') : t('agent_paused')}
             </button>
           </div>
@@ -351,9 +420,8 @@
 
         card.querySelector('[data-role="toggle"]').addEventListener('click', () => {
           playClick();
-          if (cbs.onToggleAgent) {
-            cbs.onToggleAgent(agentId);
-          } else {
+          if (cbs.onToggleAgent) cbs.onToggleAgent(agentId);
+          else {
             agent.enabled = !agent.enabled;
             renderAgentsCollection(listEl, logsEl, state);
           }
@@ -363,9 +431,8 @@
           sBtn.addEventListener('click', () => {
             playClick();
             const strat = sBtn.getAttribute('data-strat');
-            if (cbs.onAgentStrategy) {
-              cbs.onAgentStrategy(agentId, strat);
-            } else {
+            if (cbs.onAgentStrategy) cbs.onAgentStrategy(agentId, strat);
+            else {
               agent.strategy = strat;
               renderAgentsCollection(listEl, logsEl, state);
             }
@@ -375,16 +442,12 @@
         const upgBtn = card.querySelector('[data-role="upgrade"]');
         if (upgBtn && !isMax) {
           upgBtn.addEventListener('click', () => {
-            if (cbs.onUpgradeAgent) {
-              cbs.onUpgradeAgent(agentId);
-            }
+            if (cbs.onUpgradeAgent) cbs.onUpgradeAgent(agentId);
           });
         }
-
         listEl.appendChild(card);
       });
     }
-
     renderAgentLogsInto(logsEl, state);
   }
 
@@ -402,7 +465,7 @@
     }
 
     logs.slice(0, 18).forEach((entry) => {
-      const meta = AGENT_META[entry.agentId] || { icon: '🤖', nameKey: 'agents_title' };
+      const meta = AGENT_META[entry.agentId] || { icon: 'dowser', nameKey: 'agents_title' };
       const msgKey = entry.key || entry.messageKey || 'agent_idle';
       const args = entry.args || entry.params || {};
       const dayLabel = entry.day ? `${t('day')} ${entry.day}` : (entry.time || '');
@@ -411,7 +474,7 @@
       div.className = 'log-item';
       div.innerHTML = `
         <div class="log-item-head">
-          <span>${meta.icon} ${t(meta.nameKey)}</span>
+          <span style="display:inline-flex;align-items:center;gap:4px">${iconSvg(meta.icon, 12)} ${t(meta.nameKey)}</span>
           <span>${dayLabel}</span>
         </div>
         <div>${entry.text ? entry.text : t(msgKey, args)}</div>
@@ -442,13 +505,14 @@
     renderContractsList(state);
   }
 
+  /* Vintage 1899 parchment ink chart (DPR capped to 1.5) */
   function drawMarketSparkline(state) {
     const canvas = $('market-sparkline-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const rect = canvas.getBoundingClientRect();
     const cssW = rect.width > 40 ? rect.width : 420;
     const cssH = rect.height > 40 ? rect.height : 155;
@@ -464,20 +528,20 @@
     const maxVal = Math.ceil(Math.max(...allVals) + 4);
     const span = Math.max(1, maxVal - minVal);
 
-    const padL = 34;
-    const padR = 14;
-    const padT = 14;
-    const padB = 18;
+    const padL = 40, padR = 14, padT = 14, padB = 18;
     const plotW = cssW - padL - padR;
     const plotH = cssH - padT - padB;
 
-    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#efe0bd';
+    ctx.fillRect(0, 0, cssW, cssH);
 
-    // Grid lines
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    // Sepia grid lines
+    ctx.strokeStyle = 'rgba(92, 67, 43, 0.24)';
     ctx.lineWidth = 1;
-    ctx.font = '600 10px sans-serif';
-    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 10px Georgia, serif';
+    ctx.fillStyle = '#5c432b';
     for (let i = 0; i <= 3; i++) {
       const y = padT + (plotH * i) / 3;
       const val = Math.round(maxVal - (span * i) / 3);
@@ -485,7 +549,7 @@
       ctx.moveTo(padL, y);
       ctx.lineTo(cssW - padR, y);
       ctx.stroke();
-      ctx.fillText('$' + val, 4, y + 3);
+      ctx.fillText('$' + val, 5, y + 3);
     }
 
     function drawSeries(series, color, fillRgba) {
@@ -495,7 +559,6 @@
         y: padT + plotH - ((v - minVal) / span) * plotH
       }));
 
-      // Area fill
       ctx.beginPath();
       ctx.moveTo(pts[0].x, padT + plotH);
       pts.forEach((p) => ctx.lineTo(p.x, p.y));
@@ -504,7 +567,6 @@
       ctx.fillStyle = fillRgba;
       ctx.fill();
 
-      // Line
       ctx.beginPath();
       pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
       ctx.strokeStyle = color;
@@ -512,16 +574,18 @@
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Last point dot
       const last = pts[pts.length - 1];
       ctx.beginPath();
       ctx.arc(last.x, last.y, 4, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
+      ctx.strokeStyle = '#2a1a10';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
     }
 
-    drawSeries(east, '#22d3ee', 'rgba(6, 182, 212, 0.12)');
-    drawSeries(west, '#fbbf24', 'rgba(251, 191, 36, 0.12)');
+    drawSeries(east, '#2b7380', 'rgba(43, 115, 128, 0.16)');
+    drawSeries(west, '#a9442f', 'rgba(169, 68, 47, 0.14)');
   }
 
   function renderContractsList(state) {
@@ -529,8 +593,7 @@
     if (!list) return;
     list.innerHTML = '';
 
-    const contracts = state.contracts || [];
-    contracts.forEach((c) => {
+    (state.contracts || []).forEach((c) => {
       const target = c.targetBarrels || c.barrels || 150;
       const delivered = c.deliveredBarrels || c.progress || 0;
       const reward = c.rewardCash || c.reward || 1200;
@@ -559,9 +622,8 @@
       if (acceptBtn) {
         acceptBtn.addEventListener('click', () => {
           playClick();
-          if (cbs.onAcceptContract) {
-            cbs.onAcceptContract(c.id);
-          } else {
+          if (cbs.onAcceptContract) cbs.onAcceptContract(c.id);
+          else {
             c.accepted = true;
             renderContractsList(state);
           }
@@ -584,10 +646,10 @@
     grid.innerHTML = '';
 
     const metrics = [
-      { key: 'ecoScore', val: v.ecoScore, label: 'val_eco', desc: 'val_eco_desc', ico: '🌿', fill: 'eco-fill', color: '#34d399' },
-      { key: 'reputation', val: v.reputation, label: 'val_reputation', desc: 'val_reputation_desc', ico: '⭐', fill: 'cyan-fill', color: '#22d3ee' },
-      { key: 'workerMorale', val: v.workerMorale, label: 'val_morale', desc: 'val_morale_desc', ico: '👷', fill: 'gold-fill', color: '#fbbf24' },
-      { key: 'efficiency', val: v.efficiency, label: 'val_efficiency', desc: 'val_efficiency_desc', ico: '⚡', fill: 'gold-fill', color: '#fbbf24' }
+      { key: 'ecoScore', val: v.ecoScore, label: 'val_eco', desc: 'val_eco_desc', ico: 'leaf', fill: 'eco-fill', color: '#2d6139' },
+      { key: 'reputation', val: v.reputation, label: 'val_reputation', desc: 'val_reputation_desc', ico: 'star', fill: 'cyan-fill', color: '#1f5560' },
+      { key: 'workerMorale', val: v.workerMorale, label: 'val_morale', desc: 'val_morale_desc', ico: 'morale', fill: 'gold-fill', color: '#8e5d19' },
+      { key: 'efficiency', val: v.efficiency, label: 'val_efficiency', desc: 'val_efficiency_desc', ico: 'efficiency', fill: 'gold-fill', color: '#8e5d19' }
     ];
 
     metrics.forEach((m) => {
@@ -596,7 +658,7 @@
       card.className = 'value-card';
       card.innerHTML = `
         <div class="value-head">
-          <span>${m.ico} ${t(m.label)}</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;color:${m.color}">${iconSvg(m.ico, 16)} ${t(m.label)}</span>
           <span class="value-score" style="color:${m.color}">${pct}/100</span>
         </div>
         <div class="progress-track">
@@ -617,9 +679,11 @@
       {
         id: 'player',
         isPlayer: true,
-        avatar: '👑',
+        avatar: 'crown',
+        color: '#b5731a',
         name: state.companyName || t('auction_you'),
         netWorth: playerNetWorth,
+        shares: Math.round(state.townShares || 15),
         barrels: state.totalBarrelsExtracted || 0,
         ecoScore: Math.round((state.values && state.values.ecoScore) || 75)
       }
@@ -627,15 +691,17 @@
       (state.rivals || []).map((r) => ({
         id: r.id,
         isPlayer: false,
-        avatar: r.avatar,
+        avatar: r.avatar || 'falcon',
+        color: r.color || '#5c3b23',
         name: t(r.nameKey),
         netWorth: Math.round(r.netWorth || r.cash || 0),
+        shares: Math.round(r.shares || 10),
         barrels: Math.round(r.barrels || 0),
         ecoScore: Math.round(r.ecoScore || 50)
       }))
     );
 
-    entries.sort((a, b) => b.netWorth - a.netWorth);
+    entries.sort((a, b) => (b.shares - a.shares) || (b.netWorth - a.netWorth));
 
     entries.forEach((entry, idx) => {
       const row = document.createElement('div');
@@ -643,16 +709,20 @@
       row.innerHTML = `
         <div class="rival-rank-id">
           <span class="rank-num">#${idx + 1}</span>
-          <span style="font-size:1.3rem">${entry.avatar}</span>
+          <span class="rival-avatar-crest" style="background:${entry.color}">${iconSvg(entry.avatar, 18)}</span>
           <div>
-            <div style="font-weight:800">${entry.name}</div>
+            <div style="font-weight:900">${entry.name}</div>
             ${entry.isPlayer ? `<span class="badge badge-gold">${t('auction_you')}</span>` : ''}
           </div>
         </div>
         <div class="rival-metrics">
           <div class="rival-metric">
+            <span>${t('rival_shares')}</span>
+            <strong style="color:#8e5d19">${entry.shares}%</strong>
+          </div>
+          <div class="rival-metric">
             <span>${t('rival_net_worth')}</span>
-            <strong style="color:#fbbf24">${fmtMoney(entry.netWorth)}</strong>
+            <strong>${fmtMoney(entry.netWorth)}</strong>
           </div>
           <div class="rival-metric">
             <span>${t('rival_barrels')}</span>
@@ -660,7 +730,7 @@
           </div>
           <div class="rival-metric">
             <span>${t('rival_eco')}</span>
-            <strong style="color:#34d399">${entry.ecoScore}</strong>
+            <strong style="color:#2d6139">${entry.ecoScore}</strong>
           </div>
         </div>
       `;
@@ -685,46 +755,27 @@
   }
 
   function evaluateRivalBidSafe(rival, parcel, currentBid, highestBidder, state) {
-    // Try OilAgents.simulateRivalAuctionDecision safely regardless of exact param order
     if (global.OilAgents && typeof global.OilAgents.simulateRivalAuctionDecision === 'function') {
       try {
-        const fn = global.OilAgents.simulateRivalAuctionDecision;
-        const fnHead = fn.toString().slice(0, 90);
-        let res;
-        if (/\(\s*state\b/.test(fnHead)) {
-          res = fn(state, parcel, currentBid, highestBidder);
-        } else {
-          res = fn(rival, parcel, currentBid, highestBidder, state);
-        }
+        const res = global.OilAgents.simulateRivalAuctionDecision(rival, parcel, currentBid, highestBidder, state);
         if (typeof res === 'number' && res > currentBid) {
           return { bid: true, amount: res - currentBid };
         }
         if (res && typeof res === 'object') {
-          if (res.bid === false || res.pass === true) {
+          if (res.shouldBid === false || res.bid === false || res.pass === true) {
             return { bid: false };
           }
           const amt = res.increment || res.bidAmount || (res.newBid ? res.newBid - currentBid : 0) || res.amount;
-          if (amt && amt > 0) {
-            return { bid: true, amount: Math.round(amt), rivalId: res.rivalId };
-          }
+          if (amt && amt > 0) return { bid: true, amount: Math.round(amt), rivalId: res.rivalId };
         }
-      } catch (e) {
-        // Fallback smoothly below
-      }
+      } catch (e) {}
     }
 
-    // Fallback personality-driven heuristic
     const maxWilling = parcel.baseBid * (1.25 + (parcel.richness - 1) * 0.65) +
       (rival.personality === 'aggressive' ? 950 : rival.personality === 'gambler' ? 1150 : 650);
-    if (currentBid >= maxWilling || rival.cash < currentBid + 250) {
-      return { bid: false };
-    }
+    if (currentBid >= maxWilling || rival.cash < currentBid + 250) return { bid: false };
     const chance = rival.personality === 'aggressive' ? 0.68 : rival.personality === 'gambler' ? 0.58 : 0.45;
-    if (Math.random() < chance) {
-      const inc = Math.random() < 0.35 ? 450 : 250;
-      return { bid: true, amount: inc };
-    }
-    return { bid: false };
+    return Math.random() < chance ? { bid: true, amount: Math.random() < 0.35 ? 450 : 250 } : { bid: false };
   }
 
   function startAuction(state, parcel, onComplete) {
@@ -734,7 +785,7 @@
 
     if ($('auction-season-badge')) $('auction-season-badge').textContent = `${t('season')} ${state.season}`;
     if ($('auction-player-cash')) $('auction-player-cash').textContent = fmtMoney(state.cash);
-    if ($('auction-parcel-biome-ico')) $('auction-parcel-biome-ico').textContent = BIOME_ICONS[parcel.biome] || '🛢️';
+    if ($('auction-parcel-biome-ico')) $('auction-parcel-biome-ico').innerHTML = iconSvg(parcel.biome || 'desert', 24);
     if ($('auction-parcel-name')) $('auction-parcel-name').textContent = t(parcel.nameKey);
 
     if ($('auction-parcel-stats')) {
@@ -755,7 +806,7 @@
         card.id = 'auction-rival-card-' + r.id;
         card.innerHTML = `
           <div id="bubble-${r.id}" class="speech-bubble"></div>
-          <div class="rival-avatar-lg">${r.avatar}</div>
+          <div class="rival-avatar-lg" style="background:${r.color || '#5c3b23'}">${iconSvg(r.avatar || 'falcon', 20)}</div>
           <div class="rival-name-sm">${t(r.nameKey)}</div>
           <div class="rival-cash-sm">${fmtMoney(r.cash)}</div>
         `;
@@ -787,10 +838,8 @@
       if ($('auction-timer-bar')) $('auction-timer-bar').style.width = pct + '%';
       if ($('auction-timer-text')) $('auction-timer-text').textContent = auctionCtx.timeLeft.toFixed(1) + 's';
 
-      const b250 = $('btn-bid-250');
-      const b600 = $('btn-bid-600');
-      if (b250) b250.disabled = auctionCtx.ended || state.cash < auctionCtx.currentBid + 250;
-      if (b600) b600.disabled = auctionCtx.ended || state.cash < auctionCtx.currentBid + 600;
+      if ($('btn-bid-250')) $('btn-bid-250').disabled = auctionCtx.ended || state.cash < auctionCtx.currentBid + 250;
+      if ($('btn-bid-600')) $('btn-bid-600').disabled = auctionCtx.ended || state.cash < auctionCtx.currentBid + 600;
     }
 
     function showRivalBubble(rivalId, text, isPass) {
@@ -817,7 +866,6 @@
         global.OilAudio.vibrate(35);
       }
 
-      // If player passed before any bid, let a rival claim it
       if (playerPassed && !auctionCtx.highestBidder && state.rivals && state.rivals.length > 0) {
         const fallbackRival = state.rivals[0];
         auctionCtx.highestBidder = fallbackRival.id;
@@ -828,16 +876,14 @@
       if (controls) controls.classList.add('hidden');
       if (resultBanner) resultBanner.classList.remove('hidden');
 
-      const resultText = $('auction-result-text');
-      const continueBtn = $('btn-auction-continue');
-      if (resultText) {
-        resultText.textContent = playerWon
+      if ($('auction-result-text')) {
+        $('auction-result-text').textContent = playerWon
           ? t('auction_won', { parcel: t(parcel.nameKey) })
           : t('auction_lost', { rival: auctionCtx.highestBidderName });
       }
-      if (continueBtn) {
-        continueBtn.textContent = playerWon ? t('btn_enter_field') : t('back_to_hub');
-        continueBtn.onclick = () => {
+      if ($('btn-auction-continue')) {
+        $('btn-auction-continue').textContent = playerWon ? t('btn_enter_field') : t('back_to_hub');
+        $('btn-auction-continue').onclick = () => {
           playClick();
           if (typeof onComplete === 'function') {
             onComplete({
@@ -886,17 +932,13 @@
 
     refreshPodium();
 
-    // Countdown tick every 100ms
     auctionTimers.tick = setInterval(() => {
       if (auctionCtx.ended) return;
       auctionCtx.timeLeft = Math.max(0, auctionCtx.timeLeft - 0.1);
       refreshPodium();
-      if (auctionCtx.timeLeft <= 0) {
-        finishAuction(false);
-      }
+      if (auctionCtx.timeLeft <= 0) finishAuction(false);
     }, 100);
 
-    // Rival AI evaluation every 1.8s
     auctionTimers.rival = setInterval(() => {
       if (auctionCtx.ended) return;
       const rivals = state.rivals || [];
@@ -904,20 +946,11 @@
 
       const rival = rivals[auctionCtx.rivalIndex % rivals.length];
       auctionCtx.rivalIndex++;
+      if (auctionCtx.highestBidder === rival.id || auctionCtx.passedRivals[rival.id]) return;
 
-      if (auctionCtx.highestBidder === rival.id || auctionCtx.passedRivals[rival.id]) {
-        return;
-      }
-
-      const decision = evaluateRivalBidSafe(
-        rival,
-        parcel,
-        auctionCtx.currentBid,
-        auctionCtx.highestBidder,
-        state
-      );
-
+      const decision = evaluateRivalBidSafe(rival, parcel, auctionCtx.currentBid, auctionCtx.highestBidder, state);
       const targetRival = (decision.rivalId && rivals.find((r) => r.id === decision.rivalId)) || rival;
+
       if (decision.bid && decision.amount > 0 && targetRival.cash >= auctionCtx.currentBid + decision.amount) {
         auctionCtx.currentBid += decision.amount;
         auctionCtx.highestBidder = targetRival.id;
@@ -929,10 +962,7 @@
       } else {
         auctionCtx.passedRivals[targetRival.id] = true;
         showRivalBubble(targetRival.id, 'Pass', true);
-        if (
-          auctionCtx.highestBidder === 'player' &&
-          Object.keys(auctionCtx.passedRivals).length >= rivals.length
-        ) {
+        if (auctionCtx.highestBidder === 'player' && Object.keys(auctionCtx.passedRivals).length >= rivals.length) {
           setTimeout(() => finishAuction(false), 650);
         }
       }
@@ -952,13 +982,13 @@
     const cashVal = d.cash !== undefined ? d.cash : (st ? st.cash : 0);
     if ($('hud-cash')) $('hud-cash').textContent = fmtMoney(cashVal);
 
-    const crude = Math.round(d.crude !== undefined ? d.crude : (d.crudeOil !== undefined ? d.crudeOil : (d.oilStored || 0)));
-    const maxCrude = Math.max(1, Math.round(d.maxCrude || d.siloCapacity || d.storageCap || 200));
+    const crude = Math.round(d.crude !== undefined ? d.crude : (d.storedCrude || 0));
+    const maxCrude = Math.max(1, Math.round(d.maxCrude || d.maxStorage || 200));
     if ($('hud-crude-text')) $('hud-crude-text').textContent = `${crude}/${maxCrude}`;
     if ($('hud-crude-bar')) $('hud-crude-bar').style.width = Math.min(100, (crude / maxCrude) * 100) + '%';
 
-    const refined = Math.round(d.refined !== undefined ? d.refined : (d.refinedOil !== undefined ? d.refinedOil : (d.refinedStored || 0)));
-    const maxRefined = Math.max(1, Math.round(d.maxRefined || d.refinedCap || 100));
+    const refined = Math.round(d.refined !== undefined ? d.refined : (d.storedRefined || 0));
+    const maxRefined = Math.max(1, Math.round(d.maxRefined || d.maxStorage || 120));
     if ($('hud-refined-text')) $('hud-refined-text').textContent = `${refined}/${maxRefined}`;
     if ($('hud-refined-bar')) $('hud-refined-bar').style.width = Math.min(100, (refined / maxRefined) * 100) + '%';
 
@@ -973,11 +1003,7 @@
       btn.classList.toggle('active', btn.getAttribute('data-tool') === activeTool);
     });
 
-    const hintPill = $('hud-hint-pill');
-    if (hintPill) {
-      const hintKey = 'field_hint_' + activeTool;
-      hintPill.textContent = t(hintKey);
-    }
+    if ($('hud-hint-pill')) $('hud-hint-pill').textContent = t('field_hint_' + activeTool);
 
     const speedBtn = $('hud-speed-btn');
     if (speedBtn && d.speed !== undefined) {
@@ -986,9 +1012,10 @@
     }
 
     const pauseBtn = $('hud-pause-btn');
-    if (pauseBtn && d.paused !== undefined) {
-      pauseBtn.textContent = d.paused ? '▶' : '⏸';
-      pauseBtn.classList.toggle('active', Boolean(d.paused));
+    if (pauseBtn) {
+      const paused = d.paused !== undefined ? Boolean(d.paused) : false;
+      pauseBtn.innerHTML = iconSvg(paused ? 'play' : 'pause', 13);
+      pauseBtn.classList.toggle('active', paused);
     }
 
     const refineBtn = $('hud-refine-toggle');
@@ -1007,12 +1034,10 @@
       }
     }
 
-    // Update Agent Status Pills & Collapsible Field Agent Feed Drawer
     if (st && st.agents) {
       const pillsWrap = $('hud-agent-pills');
       if (pillsWrap) {
         const feedBtn = $('btn-toggle-feed-drawer');
-        // Keep the AI feed toggle button, update compact agent status dots
         let statusChips = pillsWrap.querySelectorAll('.mini-agent-status');
         if (statusChips.length === 0) {
           ['geoScout', 'marketTrader', 'opsEco'].forEach((id) => {
@@ -1020,7 +1045,7 @@
             chip.type = 'button';
             chip.className = 'agent-pill mini-agent-status';
             chip.setAttribute('data-agent-pill', id);
-            chip.textContent = AGENT_META[id].icon;
+            chip.innerHTML = iconSvg(AGENT_META[id].icon, 13);
             chip.addEventListener('click', () => {
               playClick();
               openAgentsModal(st);
@@ -1030,9 +1055,7 @@
         }
         ['geoScout', 'marketTrader', 'opsEco'].forEach((id) => {
           const chip = pillsWrap.querySelector(`[data-agent-pill="${id}"]`);
-          if (chip && st.agents[id]) {
-            chip.classList.toggle('paused', !st.agents[id].enabled);
-          }
+          if (chip && st.agents[id]) chip.classList.toggle('paused', !st.agents[id].enabled);
         });
       }
 
@@ -1043,7 +1066,7 @@
     }
   }
 
-  /* ==================== 5. SEASON REPORT ==================== */
+  /* ==================== 5. SEASON LEDGER REPORT ==================== */
   function renderReport(state, summary, onNextSeason) {
     appState = state;
     showScreen('report');
@@ -1052,10 +1075,12 @@
     if ($('report-title')) $('report-title').textContent = t('report_title', { season: state.season });
 
     const profit = s.netProfit !== undefined ? s.netProfit : (s.profit || 0);
-    const extracted = s.barrelsExtracted !== undefined ? s.barrelsExtracted : (s.extracted || 0);
-    const refined = s.barrelsRefined !== undefined ? s.barrelsRefined : (s.refined || 0);
-    const ecoBonus = s.ecoBonus !== undefined ? s.ecoBonus : 0;
-    const taxPaid = s.taxPaid !== undefined ? s.taxPaid : (s.tax || 0);
+    const extracted = s.barrelsExtracted !== undefined ? s.barrelsExtracted : (s.extractedBarrels || 0);
+    const refined = s.barrelsRefined !== undefined ? s.barrelsRefined : (s.refinedBarrels || 0);
+    const ecoBonus = s.ecoBonus || 0;
+    const depletionBonus = s.depletionBonus || 0;
+    const earlyBonus = s.earlyBonus || 0;
+    const taxPaid = s.taxPaid || 0;
 
     if ($('report-profit')) $('report-profit').textContent = fmtMoney(profit);
     if ($('report-extracted')) $('report-extracted').textContent = `${fmtNum(extracted)} ${t('barrel_unit')}`;
@@ -1063,12 +1088,21 @@
     if ($('report-eco-bonus')) $('report-eco-bonus').textContent = '+' + fmtMoney(ecoBonus);
     if ($('report-tax')) $('report-tax').textContent = '-' + fmtMoney(taxPaid);
 
+    if ($('report-depletion-row')) {
+      $('report-depletion-row').classList.toggle('hidden', depletionBonus <= 0);
+      if ($('report-depletion-bonus')) $('report-depletion-bonus').textContent = '+' + fmtMoney(depletionBonus);
+    }
+    if ($('report-early-row')) {
+      $('report-early-row').classList.toggle('hidden', earlyBonus <= 0);
+      if ($('report-early-bonus')) $('report-early-bonus').textContent = '+' + fmtMoney(earlyBonus);
+    }
+
     const pills = $('report-values-pills');
     if (pills && state.values) {
       pills.innerHTML = `
-        <span class="badge badge-eco">🌿 ${t('val_eco')}: ${Math.round(state.values.ecoScore)}</span>
-        <span class="badge badge-cyan">⭐ ${t('val_reputation')}: ${Math.round(state.values.reputation)}</span>
-        <span class="badge badge-gold">👷 ${t('val_morale')}: ${Math.round(state.values.workerMorale)}</span>
+        <span class="badge badge-eco">${iconSvg('leaf', 13)} ${t('val_eco')}: ${Math.round(state.values.ecoScore)}</span>
+        <span class="badge badge-cyan">${iconSvg('star', 13)} ${t('val_reputation')}: ${Math.round(state.values.reputation)}</span>
+        <span class="badge badge-gold">${iconSvg('morale', 13)} ${t('val_morale')}: ${Math.round(state.values.workerMorale)}</span>
       `;
     }
 
@@ -1078,9 +1112,7 @@
     if (nextBtn) {
       nextBtn.onclick = () => {
         playClick();
-        if (typeof onNextSeason === 'function') {
-          onNextSeason();
-        }
+        if (typeof onNextSeason === 'function') onNextSeason();
       };
     }
   }
@@ -1095,7 +1127,6 @@
     banner.textContent = message;
     container.appendChild(banner);
 
-    // Keep max 3 stacked toasts
     while (container.children.length > 3) {
       container.removeChild(container.firstChild);
     }
@@ -1112,6 +1143,8 @@
     init,
     showScreen,
     switchHubTab,
+    openLedgerTab,
+    closeLedger,
     renderMenu,
     renderHub,
     startAuction,

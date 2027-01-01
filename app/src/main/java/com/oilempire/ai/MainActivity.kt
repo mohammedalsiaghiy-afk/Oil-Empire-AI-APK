@@ -36,7 +36,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val ENTRY_URL = "file:///android_asset/www/index.html"
         private const val ASSET_PREFIX = "file:///android_asset/"
-        private const val BG_COLOR_HEX = "#0B0F17"
+        private const val BG_COLOR_HEX = "#24170F"
         private const val PREFS_NAME = "oil_empire_save"
         private const val KEY_SAVE_DATA = "save_data"
     }

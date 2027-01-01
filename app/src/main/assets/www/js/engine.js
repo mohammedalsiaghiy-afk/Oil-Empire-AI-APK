@@ -353,7 +353,7 @@
   }
 
   function spawnParticle(x, y, vx, vy, color, size, life, gravity) {
-    if (!field || field.particles.length > 260) return;
+    if (!field || field.particles.length > 70) return;
     field.particles.push({
       x: x,
       y: y,
@@ -665,7 +665,7 @@
         field.revenue += gem.bonus;
         audioCall('playCash');
         audioCall('vibrate', 40);
-        spawnFloatingText(gem.x, gem.y - 12, '+$' + gem.bonus + ' 💎', '#38bdf8');
+        spawnFloatingText(gem.x, gem.y - 12, '+$' + gem.bonus + ' GEM', '#89d4e0');
         for (let i = 0; i < 16; i++) {
           const ang = Math.random() * Math.PI * 2;
           const spd = 30 + Math.random() * 80;
@@ -741,7 +741,7 @@
       const spd = 25 + Math.random() * 65;
       spawnParticle(leak.x, leak.y, Math.cos(ang) * spd, Math.sin(ang) * spd, '#34d399', 3, 0.55, 50);
     }
-    spawnFloatingText(leak.x, leak.y - 14, '✓', '#34d399');
+    spawnFloatingText(leak.x, leak.y - 14, 'SEALED', '#76bf82');
     audioCall('playCash');
     return true;
   }
@@ -913,7 +913,7 @@
           gameState.values.reputation = clamp((gameState.values.reputation || 70) + rep, 0, 100);
         }
         audioCall('playCash');
-        spawnFloatingText(LOGICAL_W * 0.5, SURFACE_Y - 50, '+$' + reward + ' ✓', '#34d399');
+        spawnFloatingText(LOGICAL_W * 0.5, SURFACE_Y - 50, '+$' + reward, '#edb453');
         toast(t('contract_done') + ' +$' + reward);
       }
     });
@@ -1414,9 +1414,13 @@
     const taxPaid = rawProfit > 0 ? Math.round(rawProfit * (effectiveTaxRate / 100)) : 0;
 
     const ecoBonus = ecoScore >= 65 ? Math.round((ecoScore - 60) * 28 + rep * 6) : 0;
+    const allDepleted = field.reservoirs.length > 0 && field.reservoirs.every(r => r.amount <= 1);
+    const depletionBonus = allDepleted ? 1000 : 0;
+    const daysLeft = Math.max(0, Math.floor(field.maxDays - field.day));
+    const earlyBonus = (allDepleted && daysLeft >= 10) ? Math.min(1000, daysLeft * 12) : 0;
 
-    gameState.cash = Math.max(0, Math.round(gameState.cash - taxPaid + ecoBonus));
-    gameState.totalRevenue = (gameState.totalRevenue || 0) + ecoBonus;
+    gameState.cash = Math.max(0, Math.round(gameState.cash - taxPaid + ecoBonus + depletionBonus + earlyBonus));
+    gameState.totalRevenue = (gameState.totalRevenue || 0) + ecoBonus + depletionBonus + earlyBonus;
     gameState.totalExpenses = (gameState.totalExpenses || 0) + taxPaid;
 
     if (gameState.values) {
@@ -1439,13 +1443,17 @@
       taxPaid: taxPaid,
       taxDiscountPct: taxDiscountPct,
       ecoBonus: ecoBonus,
-      netProfit: rawProfit - taxPaid + ecoBonus,
+      depletionBonus: depletionBonus,
+      earlyBonus: earlyBonus,
+      netProfit: rawProfit - taxPaid + ecoBonus + depletionBonus + earlyBonus,
       spillsCount: field.spillsCount,
-      endingCash: gameState.cash
+      endingCash: gameState.cash,
+      rivalsSimulated: false
     };
 
     if (global.OilAgents && typeof global.OilAgents.simulateRivalsSeason === 'function') {
       global.OilAgents.simulateRivalsSeason(gameState, summary);
+      summary.rivalsSimulated = true;
     }
 
     gameState.lastSeasonReport = summary;
@@ -1491,31 +1499,53 @@
     ctx.save();
     ctx.translate(x, y);
     const s = unit;
-    // Platform
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(-24 * s, -6 * s, 48 * s, 6 * s);
-    // Tank
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(-18 * s, -32 * s, 24 * s, 26 * s);
-    ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 2 * s;
-    ctx.strokeRect(-18 * s, -32 * s, 24 * s, 26 * s);
-    // Signal tower
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(10 * s, -38 * s, 6 * s, 32 * s);
-    // Beacon
-    const blink = 0.55 + 0.45 * Math.sin(performance.now() * 0.006);
+    // Wooden platform
+    ctx.fillStyle = '#5c3b23';
+    ctx.strokeStyle = '#24160d';
+    ctx.lineWidth = 1.6 * s;
+    ctx.fillRect(-28 * s, -6 * s, 56 * s, 7 * s);
+    ctx.strokeRect(-28 * s, -6 * s, 56 * s, 7 * s);
+    // Brick & plaster depot house
+    ctx.fillStyle = '#e6d3ac';
+    ctx.fillRect(-22 * s, -32 * s, 44 * s, 26 * s);
+    ctx.strokeRect(-22 * s, -32 * s, 44 * s, 26 * s);
+    // Pitched painted roof / awning
     ctx.fillStyle = accentColor;
-    ctx.globalAlpha = blink;
     ctx.beginPath();
-    ctx.arc(13 * s, -41 * s, 4 * s, 0, Math.PI * 2);
+    ctx.moveTo(-26 * s, -32 * s);
+    ctx.lineTo(0, -44 * s);
+    ctx.lineTo(26 * s, -32 * s);
+    ctx.closePath();
     ctx.fill();
-    ctx.globalAlpha = 1;
-    // Label
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold ' + Math.max(9, Math.round(10 * s)) + 'px sans-serif';
+    ctx.stroke();
+    // Wooden loading door
+    ctx.fillStyle = '#4a2e1a';
+    ctx.fillRect(-8 * s, -22 * s, 16 * s, 16 * s);
+    ctx.strokeRect(-8 * s, -22 * s, 16 * s, 16 * s);
+    // Pennant flagpole
+    ctx.beginPath();
+    ctx.moveTo(18 * s, -36 * s);
+    ctx.lineTo(18 * s, -54 * s);
+    ctx.stroke();
+    const wave = Math.sin(performance.now() * 0.006) * 2.2 * s;
+    ctx.fillStyle = accentColor;
+    ctx.beginPath();
+    ctx.moveTo(18 * s, -54 * s);
+    ctx.lineTo(30 * s, -50 * s + wave);
+    ctx.lineTo(18 * s, -46 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Wooden sign plaque
+    ctx.fillStyle = '#2d1c11';
+    ctx.fillRect(-40 * s, -70 * s, 80 * s, 14 * s);
+    ctx.strokeStyle = '#c88b32';
+    ctx.lineWidth = 1.2 * s;
+    ctx.strokeRect(-40 * s, -70 * s, 80 * s, 14 * s);
+    ctx.fillStyle = '#faf0d7';
+    ctx.font = 'bold ' + Math.max(8, Math.round(9 * s)) + 'px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(label, 0, -48 * s);
+    ctx.fillText(label, 0, -60 * s);
     ctx.restore();
   }
 
@@ -1527,43 +1557,80 @@
     ctx.save();
     ctx.translate(px, py);
 
-    // Concrete base
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(-18 * s, -5 * s, 36 * s, 7 * s);
+    // Timber base planks
+    ctx.fillStyle = '#5a3820';
+    ctx.strokeStyle = '#24160d';
+    ctx.lineWidth = 1.5 * s;
+    ctx.fillRect(-20 * s, -6 * s, 40 * s, 7 * s);
+    ctx.strokeRect(-20 * s, -6 * s, 40 * s, 7 * s);
 
-    // Steel Derrick Tower
-    ctx.strokeStyle = rig.active ? '#f59e0b' : '#cbd5e1';
-    ctx.lineWidth = 2.2 * s;
+    // Wooden A-Frame Derrick Tower with cross-bracing
+    ctx.strokeStyle = '#24160d';
+    ctx.lineWidth = 4.2 * s;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-12 * s, -5 * s);
-    ctx.lineTo(-3 * s, -46 * s);
-    ctx.lineTo(3 * s, -46 * s);
-    ctx.lineTo(12 * s, -5 * s);
-    ctx.moveTo(-9 * s, -18 * s);
-    ctx.lineTo(9 * s, -18 * s);
-    ctx.moveTo(-6 * s, -32 * s);
-    ctx.lineTo(6 * s, -32 * s);
+    ctx.moveTo(-14 * s, -6 * s);
+    ctx.lineTo(-4 * s, -48 * s);
+    ctx.lineTo(4 * s, -48 * s);
+    ctx.lineTo(14 * s, -6 * s);
     ctx.stroke();
 
-    // Nodding Pumpjack Walking Beam
+    ctx.strokeStyle = rig.active ? '#b07139' : '#8a592e';
+    ctx.lineWidth = 2.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(-14 * s, -6 * s);
+    ctx.lineTo(-4 * s, -48 * s);
+    ctx.lineTo(4 * s, -48 * s);
+    ctx.lineTo(14 * s, -6 * s);
+    // Horizontal girts & X-bracing
+    ctx.moveTo(-11 * s, -19 * s); ctx.lineTo(11 * s, -19 * s);
+    ctx.moveTo(-8 * s, -32 * s);  ctx.lineTo(8 * s, -32 * s);
+    ctx.moveTo(-13 * s, -6 * s);  ctx.lineTo(11 * s, -19 * s);
+    ctx.moveTo(13 * s, -6 * s);   ctx.lineTo(-11 * s, -19 * s);
+    ctx.moveTo(-11 * s, -19 * s); ctx.lineTo(8 * s, -32 * s);
+    ctx.moveTo(11 * s, -19 * s);  ctx.lineTo(-8 * s, -32 * s);
+    ctx.stroke();
+
+    // Crown block cap
+    ctx.fillStyle = '#3a2315';
+    ctx.strokeStyle = '#24160d';
+    ctx.lineWidth = 1.4 * s;
+    ctx.fillRect(-7 * s, -52 * s, 14 * s, 5 * s);
+    ctx.strokeRect(-7 * s, -52 * s, 14 * s, 5 * s);
+
+    // Nodding painted wooden walking beam & cast-iron horsehead
     const tilt = Math.sin(rig.pumpPhase) * 0.28;
     ctx.save();
-    ctx.translate(0, -24 * s);
+    ctx.translate(0, -25 * s);
     ctx.rotate(tilt);
-    ctx.fillStyle = '#eab308';
-    ctx.fillRect(-18 * s, -2.5 * s, 36 * s, 5 * s);
-    // Horsehead
+    ctx.fillStyle = '#c88b32';
+    ctx.strokeStyle = '#24160d';
+    ctx.lineWidth = 1.4 * s;
+    ctx.fillRect(-18 * s, -3 * s, 36 * s, 6 * s);
+    ctx.strokeRect(-18 * s, -3 * s, 36 * s, 6 * s);
     ctx.beginPath();
-    ctx.arc(17 * s, 0, 5.5 * s, -Math.PI * 0.5, Math.PI * 0.5);
-    ctx.fillStyle = '#1e293b';
+    ctx.arc(17 * s, 0, 5.8 * s, -Math.PI * 0.5, Math.PI * 0.5);
+    ctx.fillStyle = '#2b1e16';
     ctx.fill();
+    ctx.stroke();
     ctx.restore();
 
-    // Status LED
-    ctx.fillStyle = rig.active ? '#22c55e' : '#94a3b8';
+    // Spinning flywheel at base
+    const wheelAng = rig.pumpPhase;
+    ctx.save();
+    ctx.translate(-12 * s, -12 * s);
+    ctx.rotate(wheelAng);
+    ctx.fillStyle = '#4f3829';
+    ctx.strokeStyle = '#24160d';
+    ctx.lineWidth = 1.4 * s;
     ctx.beginPath();
-    ctx.arc(0, -49 * s, 3 * s, 0, Math.PI * 2);
+    ctx.arc(0, 0, 5 * s, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-4 * s, 0); ctx.lineTo(4 * s, 0);
+    ctx.stroke();
+    ctx.restore();
 
     ctx.restore();
   }
@@ -1577,29 +1644,48 @@
     ctx.save();
     ctx.translate(px, py);
 
-    // Tank body
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(-15 * s, -34 * s, 30 * s, 34 * s);
-    // Dome top
-    ctx.beginPath();
-    ctx.arc(0, -34 * s, 15 * s, Math.PI, 0);
-    ctx.fillStyle = '#64748b';
-    ctx.fill();
+    // Oak stave barrel body
+    ctx.fillStyle = '#7e5028';
+    ctx.strokeStyle = '#24160d';
+    ctx.lineWidth = 1.6 * s;
+    ctx.fillRect(-16 * s, -33 * s, 32 * s, 33 * s);
+    // Vertical oak stave lines
+    ctx.strokeStyle = 'rgba(36, 22, 13, 0.35)';
+    ctx.lineWidth = 1 * s;
+    [-8, 0, 8].forEach(ox => {
+      ctx.beginPath(); ctx.moveTo(ox * s, -33 * s); ctx.lineTo(ox * s, 0); ctx.stroke();
+    });
+    // Wrought-iron hoops
+    ctx.fillStyle = '#2e221b';
+    ctx.fillRect(-16.5 * s, -27 * s, 33 * s, 2.8 * s);
+    ctx.fillRect(-16.5 * s, -16 * s, 33 * s, 2.8 * s);
+    ctx.fillRect(-16.5 * s, -5 * s, 33 * s, 2.8 * s);
 
-    // Oil level sight-glass gauge
-    ctx.fillStyle = '#0f172a';
+    // Shingled pitched roof
+    ctx.fillStyle = '#4f301b';
+    ctx.strokeStyle = '#24160d';
+    ctx.lineWidth = 1.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(-20 * s, -33 * s);
+    ctx.lineTo(0, -45 * s);
+    ctx.lineTo(20 * s, -33 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Brass-framed sight-glass oil level gauge
+    ctx.fillStyle = '#1b110b';
     ctx.fillRect(-5 * s, -28 * s, 10 * s, 22 * s);
     const fillH = 20 * s * fillRatio;
-    const grad = ctx.createLinearGradient(0, -7 * s - fillH, 0, -7 * s);
-    grad.addColorStop(0, '#f59e0b');
-    grad.addColorStop(1, '#78350f');
-    ctx.fillStyle = grad;
-    ctx.fillRect(-4 * s, -7 * s - fillH, 8 * s, fillH);
+    ctx.fillStyle = '#d4922a';
+    ctx.fillRect(-3.8 * s, -7 * s - fillH, 7.6 * s, fillH);
+    ctx.strokeStyle = '#c88b32';
+    ctx.lineWidth = 1.5 * s;
+    ctx.strokeRect(-5 * s, -28 * s, 10 * s, 22 * s);
 
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.4 * s;
-    ctx.strokeRect(-15 * s, -34 * s, 30 * s, 34 * s);
-
+    ctx.strokeStyle = '#24160d';
+    ctx.lineWidth = 1.6 * s;
+    ctx.strokeRect(-16 * s, -33 * s, 32 * s, 33 * s);
     ctx.restore();
   }
 
@@ -1612,32 +1698,50 @@
     ctx.save();
     ctx.translate(px, py);
 
-    // Main factory building
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(-24 * s, -28 * s, 34 * s, 28 * s);
-    // Catalytic stack
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(10 * s, -44 * s, 9 * s, 44 * s);
+    // Red-brick smokehouse body
+    ctx.fillStyle = '#8f3f2c';
+    ctx.strokeStyle = '#24160d';
+    ctx.lineWidth = 1.6 * s;
+    ctx.fillRect(-25 * s, -28 * s, 35 * s, 28 * s);
+    ctx.strokeRect(-25 * s, -28 * s, 35 * s, 28 * s);
+    // Slate gable roof
+    ctx.fillStyle = '#3b2618';
+    ctx.fillRect(-28 * s, -32 * s, 41 * s, 5 * s);
+    ctx.strokeRect(-28 * s, -32 * s, 41 * s, 5 * s);
 
-    // Furnace glow window
-    ctx.fillStyle = running ? '#f97316' : '#475569';
-    ctx.fillRect(-16 * s, -18 * s, 14 * s, 10 * s);
+    // Riveted copper distillation vat
+    ctx.fillStyle = '#b06d35';
+    ctx.fillRect(-22 * s, -41 * s, 14 * s, 9 * s);
+    ctx.strokeRect(-22 * s, -41 * s, 14 * s, 9 * s);
 
-    // Stack flame when active
+    // Tall brick chimney stack
+    ctx.fillStyle = '#6d3123';
+    ctx.fillRect(10 * s, -48 * s, 10 * s, 48 * s);
+    ctx.strokeRect(10 * s, -48 * s, 10 * s, 48 * s);
+    ctx.fillStyle = '#2c1911';
+    ctx.fillRect(8 * s, -51 * s, 14 * s, 4 * s);
+
+    // Arched glowing firebox window
+    ctx.fillStyle = running ? '#f09432' : '#3a261a';
+    ctx.beginPath();
+    ctx.arc(-8 * s, -11 * s, 6.5 * s, Math.PI, 0);
+    ctx.lineTo(-1.5 * s, -4 * s);
+    ctx.lineTo(-14.5 * s, -4 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated smoke puffs when refining
     if (running) {
-      const flicker = 4 + Math.sin(performance.now() * 0.025) * 2.5;
-      ctx.fillStyle = '#fb923c';
-      ctx.beginPath();
-      ctx.moveTo(11 * s, -44 * s);
-      ctx.lineTo(14.5 * s, (-48 - flicker) * s);
-      ctx.lineTo(18 * s, -44 * s);
-      ctx.closePath();
-      ctx.fill();
+      const tNow = performance.now() * 0.0025;
+      for (let i = 0; i < 3; i++) {
+        const phase = (tNow + i * 0.33) % 1;
+        ctx.fillStyle = 'rgba(245, 232, 204,' + (0.48 * (1 - phase)).toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.arc((15 + phase * 14) * s, (-55 - phase * 24) * s, (4 + phase * 6) * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 1.5 * s;
-    ctx.strokeRect(-24 * s, -28 * s, 34 * s, 28 * s);
 
     ctx.restore();
   }
@@ -1787,6 +1891,7 @@
     }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.direction = 'ltr';
     ctx.clearRect(0, 0, cssW, cssH);
 
     if (bgCacheCanvas) {
@@ -1813,30 +1918,36 @@
       ctx.fill();
     });
 
-    // Surface Roadbed
-    ctx.fillStyle = palette.road;
-    ctx.fillRect(0, surfY - 7 * unit, cssW, 11 * unit);
-    ctx.strokeStyle = palette.roadLine;
-    ctx.setLineDash([12 * unit, 10 * unit]);
-    ctx.lineWidth = 1.5 * unit;
+    // Dirt Main Roadbed with Wooden Fence
+    ctx.fillStyle = '#754e2b';
+    ctx.fillRect(0, surfY - 8 * unit, cssW, 12 * unit);
+    ctx.fillStyle = '#52341b';
+    ctx.fillRect(0, surfY - 8 * unit, cssW, 2 * unit);
+    ctx.strokeStyle = 'rgba(242, 211, 162, 0.35)';
+    ctx.setLineDash([14 * unit, 12 * unit]);
+    ctx.lineWidth = 1.4 * unit;
     ctx.beginPath();
-    ctx.moveTo(0, surfY - 1.5 * unit);
-    ctx.lineTo(cssW, surfY - 1.5 * unit);
+    ctx.moveTo(0, surfY - 2 * unit);
+    ctx.lineTo(cssW, surfY - 2 * unit);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 3. Underground Elements (Rocks, Gems, Gas, Oil Reservoirs)
+    // 3. Underground Elements (Faceted Rocks, Gas Pockets, Tar Oil Pools, Cut Diamonds)
     field.rocks.forEach(rk => {
       const px = toCanvasX(rk.x);
       const py = toCanvasY(rk.y);
       ctx.save();
-      ctx.globalAlpha = rk.revealed ? 0.92 : 0.24;
+      ctx.globalAlpha = rk.revealed ? 0.96 : 0.25;
       drawOrganicBlob(px, py, rk.radius, rk.offsets, unit);
-      ctx.fillStyle = '#475569';
+      ctx.fillStyle = '#6c5a49';
       ctx.fill();
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1.4 * unit;
+      ctx.strokeStyle = '#24160d';
+      ctx.lineWidth = 1.8 * unit;
       ctx.stroke();
+      // Top bevel highlight
+      drawOrganicBlob(px - 2 * unit, py - 2.5 * unit, rk.radius * 0.56, rk.offsets, unit);
+      ctx.fillStyle = 'rgba(222, 200, 172, 0.28)';
+      ctx.fill();
       ctx.restore();
     });
 
@@ -1847,17 +1958,14 @@
       const scale = clamp(0.45 + 0.55 * (gas.amount / gas.initialAmount), 0.35, 1);
       ctx.save();
       drawOrganicBlob(px, py, gas.radius * scale, gas.offsets, unit);
-      const gGrad = ctx.createRadialGradient(px, py, 2, px, py, gas.radius * scale * unit);
-      gGrad.addColorStop(0, 'rgba(34, 211, 238, 0.8)');
-      gGrad.addColorStop(1, 'rgba(6, 182, 212, 0.2)');
-      ctx.fillStyle = gGrad;
+      ctx.fillStyle = 'rgba(58, 143, 158, 0.58)';
       ctx.fill();
-      ctx.strokeStyle = '#67e8f9';
-      ctx.lineWidth = 1.6 * unit;
+      ctx.strokeStyle = '#1b4750';
+      ctx.lineWidth = 2 * unit;
       ctx.stroke();
 
-      ctx.fillStyle = '#cffafe';
-      ctx.font = 'bold ' + Math.max(9, Math.round(9 * unit)) + 'px sans-serif';
+      ctx.fillStyle = '#e7f8fa';
+      ctx.font = 'bold ' + Math.max(9, Math.round(9 * unit)) + 'px Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillText('GAS', px, py + 3 * unit);
       ctx.restore();
@@ -1871,25 +1979,27 @@
       const curRad = res.radius * (0.45 + 0.55 * ratio);
 
       ctx.save();
-      // Golden aura
-      drawOrganicBlob(px, py, curRad + 4, res.offsets, unit);
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+      // Amber rim aura
+      drawOrganicBlob(px, py, curRad + 3.5, res.offsets, unit);
+      ctx.fillStyle = 'rgba(200, 139, 50, 0.32)';
       ctx.fill();
 
-      // Rich black crude pool
+      // Rich tar-black oil pool
       drawOrganicBlob(px, py, curRad, res.offsets, unit);
-      const rGrad = ctx.createRadialGradient(px - 4 * unit, py - 4 * unit, 2, px, py, curRad * unit);
-      rGrad.addColorStop(0, '#3f3f46');
-      rGrad.addColorStop(0.5, '#18181b');
-      rGrad.addColorStop(1, '#09090b');
-      ctx.fillStyle = rGrad;
+      ctx.fillStyle = '#17110d';
       ctx.fill();
-      ctx.strokeStyle = res.connected ? '#f59e0b' : '#b45309';
-      ctx.lineWidth = 2 * unit;
+      ctx.strokeStyle = res.connected ? '#edb453' : '#8e5d19';
+      ctx.lineWidth = 2.2 * unit;
       ctx.stroke();
 
-      ctx.fillStyle = '#fde68a';
-      ctx.font = 'bold ' + Math.max(9, Math.round(10 * unit)) + 'px sans-serif';
+      // Glossy crude highlight crescent
+      ctx.fillStyle = 'rgba(235, 180, 90, 0.18)';
+      ctx.beginPath();
+      ctx.ellipse(px - curRad * 0.25 * unit, py - curRad * 0.28 * unit, curRad * 0.36 * unit, curRad * 0.18 * unit, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f7e1ad';
+      ctx.font = 'bold ' + Math.max(9, Math.round(10 * unit)) + 'px Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillText(Math.round(res.amount) + ' bbl', px, py + 3.5 * unit);
       ctx.restore();
@@ -1899,10 +2009,10 @@
       if (!gm.revealed || gm.collected) return;
       const px = toCanvasX(gm.x);
       const py = toCanvasY(gm.y);
-      const s = unit * (1 + 0.08 * Math.sin(now * 0.008));
+      const s = unit * (1 + 0.06 * Math.sin(now * 0.006));
       ctx.save();
       ctx.translate(px, py);
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#89d4e0';
       ctx.beginPath();
       ctx.moveTo(0, -11 * s);
       ctx.lineTo(10 * s, 0);
@@ -1910,13 +2020,18 @@
       ctx.lineTo(-10 * s, 0);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#e0f2fe';
+      ctx.strokeStyle = '#24160d';
       ctx.lineWidth = 1.6 * s;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-5 * s, 0); ctx.lineTo(0, -6 * s); ctx.lineTo(5 * s, 0);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2 * s;
       ctx.stroke();
       ctx.restore();
     });
 
-    // 4. Pipes & Nodes
+    // 4. Iron Pipes & Brass Rotating Pressure Valves
     const nodeMap = {};
     field.nodes.forEach(n => { nodeMap[n.id] = n; });
 
@@ -1929,30 +2044,30 @@
       const x2 = x1 + (toCanvasX(n2.x) - x1) * p.progress;
       const y2 = y1 + (toCanvasY(n2.y) - y1) * p.progress;
 
-      // Outer pipe steel casing
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 7 * unit;
+      // Dark iron outer casing
+      ctx.strokeStyle = '#1b120c';
+      ctx.lineWidth = 8 * unit;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
 
-      // Inner pipe core
-      ctx.strokeStyle = p.pumping ? '#f59e0b' : '#64748b';
-      ctx.lineWidth = 3.2 * unit;
+      // Inner cast-iron pipe
+      ctx.strokeStyle = p.pumping ? '#9c661c' : '#574232';
+      ctx.lineWidth = 3.8 * unit;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
 
-      // Animated oil flow pulses toward rig
+      // Animated crude oil flow beads
       if (p.pumping) {
         ctx.save();
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 2.2 * unit;
-        ctx.setLineDash([6 * unit, 10 * unit]);
-        ctx.lineDashOffset = (now * 0.04) % 32;
+        ctx.strokeStyle = '#f4be5e';
+        ctx.lineWidth = 2.4 * unit;
+        ctx.setLineDash([5 * unit, 11 * unit]);
+        ctx.lineDashOffset = (now * 0.036) % 32;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
@@ -1961,7 +2076,7 @@
       }
     });
 
-    // Pipe nodes (interactive handles)
+    // Pipe Joint Handles & Rotating Brass Pressure Valves
     field.nodes.forEach(n => {
       if (n.y <= SURFACE_Y + 6) return;
       const px = toCanvasX(n.x);
@@ -1969,23 +2084,34 @@
       const isSelected = selectedPipeNode && selectedPipeNode.id === n.id && field.tool === 'pipe';
 
       if (isSelected) {
-        ctx.strokeStyle = '#fbbf24';
+        ctx.strokeStyle = '#f4be5e';
         ctx.lineWidth = 2.2 * unit;
         ctx.beginPath();
-        ctx.arc(px, py, (10 + Math.sin(now * 0.01) * 2) * unit, 0, Math.PI * 2);
+        ctx.arc(px, py, 10 * unit, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      ctx.fillStyle = n.isRoot ? '#f59e0b' : '#94a3b8';
+      ctx.fillStyle = n.valveClosed ? '#a9442f' : (n.isRoot ? '#c88b32' : '#d49a3a');
       ctx.beginPath();
-      ctx.arc(px, py, 5 * unit, 0, Math.PI * 2);
+      ctx.arc(px, py, 5.5 * unit, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.5 * unit;
+      ctx.strokeStyle = '#24160d';
+      ctx.lineWidth = 1.6 * unit;
+      ctx.stroke();
+      // Valve crossbar
+      ctx.strokeStyle = n.valveClosed ? '#faf0d7' : '#24160d';
+      ctx.lineWidth = 1.3 * unit;
+      ctx.beginPath();
+      if (n.valveClosed) {
+        ctx.moveTo(px - 3 * unit, py - 3 * unit); ctx.lineTo(px + 3 * unit, py + 3 * unit);
+        ctx.moveTo(px + 3 * unit, py - 3 * unit); ctx.lineTo(px - 3 * unit, py + 3 * unit);
+      } else {
+        ctx.moveTo(px - 3.5 * unit, py); ctx.lineTo(px + 3.5 * unit, py);
+      }
       ctx.stroke();
     });
 
-    // Live Pipe Drag Preview + $Cost Badge
+    // Live Pipe Drag Preview + Parchment $Cost Badge (zero emoji)
     if (dragPipe && dragPipe.moved) {
       const x1 = toCanvasX(dragPipe.fromNode.x);
       const y1 = toCanvasY(dragPipe.fromNode.y);
@@ -1995,7 +2121,7 @@
       const canAfford = gameState.cash >= info.cost;
 
       ctx.save();
-      ctx.strokeStyle = canAfford ? '#fbbf24' : '#ef4444';
+      ctx.strokeStyle = canAfford ? '#f4be5e' : '#c44536';
       ctx.lineWidth = 3 * unit;
       ctx.setLineDash([7 * unit, 6 * unit]);
       ctx.beginPath();
@@ -2004,86 +2130,95 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Cost badge near pointer
-      const badgeText = '$' + info.cost + (info.hitRocks.length ? ' 🪨' : '');
-      ctx.fillStyle = canAfford ? 'rgba(15, 23, 42, 0.88)' : 'rgba(127, 29, 29, 0.92)';
-      ctx.fillRect(x2 + 8 * unit, y2 - 22 * unit, 58 * unit, 20 * unit);
-      ctx.strokeStyle = canAfford ? '#fbbf24' : '#f87171';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(x2 + 8 * unit, y2 - 22 * unit, 58 * unit, 20 * unit);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold ' + Math.max(10, Math.round(11 * unit)) + 'px sans-serif';
+      const badgeText = '$' + info.cost + (info.hitRocks.length ? ' [ROCK]' : '');
+      const bw = info.hitRocks.length ? 86 * unit : 54 * unit;
+      ctx.fillStyle = canAfford ? '#2a1a10' : '#5e1e15';
+      ctx.fillRect(x2 + 8 * unit, y2 - 22 * unit, bw, 20 * unit);
+      ctx.strokeStyle = canAfford ? '#c88b32' : '#d96c52';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(x2 + 8 * unit, y2 - 22 * unit, bw, 20 * unit);
+      ctx.fillStyle = '#faf0d7';
+      ctx.font = 'bold ' + Math.max(10, Math.round(11 * unit)) + 'px Georgia, serif';
       ctx.textAlign = 'left';
       ctx.fillText(badgeText, x2 + 13 * unit, y2 - 8 * unit);
       ctx.restore();
     }
 
-    // 5. Surface Stations & Buildings
-    drawStation(toCanvasX(42), surfY, t('west_market'), '#38bdf8', unit);
-    drawStation(toCanvasX(LOGICAL_W - 42), surfY, t('east_market'), '#f59e0b', unit);
+    // 5. Surface Brick Depots & Timber Buildings
+    drawStation(toCanvasX(42), surfY, t('west_market'), '#a9442f', unit);
+    drawStation(toCanvasX(LOGICAL_W - 42), surfY, t('east_market'), '#2b7380', unit);
 
     field.silos.forEach(s => drawSilo(s, unit));
     field.refineries.forEach(r => drawRefinery(r, unit));
     field.rigs.forEach(r => drawRig(r, unit));
     field.tankers.forEach(trk => drawTanker(trk, unit));
 
-    // 6. AI Geo-Scout Recommendation Markers
+    // 6. Scout Pin Markers (hand-inked brass flag)
     field.scoutMarkers.forEach(m => {
       const px = toCanvasX(m.x);
       const py = toCanvasY(m.y);
-      const pulse = 10 + Math.sin(now * 0.008) * 4;
+      const pulse = 10 + Math.sin(now * 0.008) * 3;
       ctx.save();
-      ctx.globalAlpha = clamp(m.timer / 4, 0.25, 1);
-      ctx.strokeStyle = '#fde047';
+      ctx.globalAlpha = clamp(m.timer / 4, 0.3, 1);
+      ctx.strokeStyle = '#edb453';
       ctx.lineWidth = 2 * unit;
       ctx.beginPath();
       ctx.arc(px, py, pulse * unit, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(15,23,42,0.85)';
-      ctx.fillRect(px - 22 * unit, py - 28 * unit, 44 * unit, 15 * unit);
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold ' + Math.max(9, Math.round(9.5 * unit)) + 'px sans-serif';
+      ctx.fillStyle = '#2a1a10';
+      ctx.fillRect(px - 22 * unit, py - 42 * unit, 44 * unit, 15 * unit);
+      ctx.strokeStyle = '#c88b32';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px - 22 * unit, py - 42 * unit, 44 * unit, 15 * unit);
+      ctx.fillStyle = '#f7e1ad';
+      ctx.font = 'bold ' + Math.max(9, Math.round(9.5 * unit)) + 'px Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText('AI ' + m.depthM + 'm', px, py - 17 * unit);
+      ctx.fillText(m.depthM + 'm', px, py - 31 * unit);
       ctx.restore();
     });
 
-    // 7. Seismic Sonar Rings
+    // 7. Seismic / Dowser Sonar Rings
     field.sonarWaves.forEach(w => {
       const px = toCanvasX(w.x);
       const py = toCanvasY(w.y);
       ctx.save();
-      ctx.strokeStyle = 'rgba(250, 204, 21, ' + w.alpha + ')';
-      ctx.lineWidth = 3 * unit;
+      ctx.strokeStyle = 'rgba(237, 180, 83, ' + w.alpha + ')';
+      ctx.lineWidth = 2.8 * unit;
       ctx.beginPath();
       ctx.arc(px, py, w.radius * unit, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(254, 240, 138, ' + (w.alpha * 0.5) + ')';
-      ctx.lineWidth = 1.5 * unit;
-      ctx.beginPath();
-      ctx.arc(px, py, w.radius * 0.68 * unit, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     });
 
-    // 8. Pipe Leaks (Hazard Ring)
+    // 8. Pipe Leaks (Vector hazard diamond — zero emoji)
     field.leaks.forEach(lk => {
       const px = toCanvasX(lk.x);
       const py = toCanvasY(lk.y);
-      const pulse = 12 + Math.sin(now * 0.015) * 4;
+      const pulse = 12 + Math.sin(now * 0.015) * 3.5;
       ctx.save();
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2.6 * unit;
+      ctx.strokeStyle = '#c44536';
+      ctx.lineWidth = 2.4 * unit;
       ctx.beginPath();
       ctx.arc(px, py, pulse * unit, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = '#ef4444';
-      ctx.font = 'bold ' + Math.max(11, Math.round(12 * unit)) + 'px sans-serif';
+      // Red warning diamond
+      ctx.fillStyle = '#c44536';
+      ctx.beginPath();
+      ctx.moveTo(px, py - 24 * unit);
+      ctx.lineTo(px + 9 * unit, py - 15 * unit);
+      ctx.lineTo(px, py - 6 * unit);
+      ctx.lineTo(px - 9 * unit, py - 15 * unit);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#faf0d7';
+      ctx.lineWidth = 1.4 * unit;
+      ctx.stroke();
+      ctx.fillStyle = '#faf0d7';
+      ctx.font = 'bold ' + Math.max(9, Math.round(10 * unit)) + 'px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('⚠', px, py - 14 * unit);
+      ctx.fillText('!', px, py - 11.5 * unit);
       ctx.restore();
     });
 
